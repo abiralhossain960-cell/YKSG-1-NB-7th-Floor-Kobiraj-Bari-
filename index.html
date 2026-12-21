@@ -13,625 +13,548 @@
 
 <style>
 :root {
-    --bg: #081426;
-    --panel: #101f35;
-    --panel2: #152943;
-    --text: #f1f5f9;
-    --muted: #9aabc1;
-    --gold: #e8b95b;
-    --blue: #3978d7;
-    --border: rgba(255,255,255,.09);
-    --input: #0b192c;
-    --shadow: 0 12px 35px rgba(0,0,0,.2);
+    --bg:#081426;
+    --panel:#101f35;
+    --panel2:#152943;
+    --text:#f1f5f9;
+    --muted:#9aabc1;
+    --gold:#e8b95b;
+    --blue:#3978d7;
+    --border:rgba(255,255,255,.09);
+    --input:#0b192c;
+    --shadow:0 12px 35px rgba(0,0,0,.2);
 }
 
 body.light {
-    --bg: #f2f5fa;
-    --panel: #ffffff;
-    --panel2: #edf2f9;
-    --text: #172338;
-    --muted: #64748b;
-    --gold: #b47b16;
-    --blue: #2563c7;
-    --border: rgba(15,23,42,.12);
-    --input: #f7f9fc;
-    --shadow: 0 10px 30px rgba(15,23,42,.07);
+    --bg:#f2f5fa;
+    --panel:#ffffff;
+    --panel2:#edf2f9;
+    --text:#172338;
+    --muted:#64748b;
+    --gold:#b47b16;
+    --blue:#2563c7;
+    --border:rgba(15,23,42,.12);
+    --input:#f7f9fc;
+    --shadow:0 10px 30px rgba(15,23,42,.07);
 }
 
 * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
 }
 
-html {
-    scroll-behavior: smooth;
-}
+html { scroll-behavior:smooth; }
 
 body {
-    font-family: 'Inter', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    transition: .25s;
+    font-family:'Inter',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    transition:.25s;
 }
 
-button, input, select, textarea {
-    font: inherit;
-}
-
-button {
-    cursor: pointer;
-}
-
-a {
-    color: inherit;
-    text-decoration: none;
-}
+button,input,select,textarea { font:inherit; }
+button { cursor:pointer; }
+a { color:inherit; text-decoration:none; }
 
 .container {
-    width: min(1180px, 92%);
-    margin: auto;
+    width:min(1180px,92%);
+    margin:auto;
 }
 
 header {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(12px);
+    position:sticky;
+    top:0;
+    z-index:100;
+    background:var(--panel);
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(12px);
 }
 
 .navbar {
-    min-height: 76px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
+    min-height:76px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
 }
 
 .logo {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    display:flex;
+    align-items:center;
+    gap:12px;
 }
 
 .logo-icon {
-    width: 43px;
-    height: 43px;
-    border-radius: 13px;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(135deg, #e8b95b, #bd8426);
-    color: #101827;
-    font-size: 20px;
+    width:43px;
+    height:43px;
+    border-radius:13px;
+    display:grid;
+    place-items:center;
+    background:linear-gradient(135deg,#e8b95b,#bd8426);
+    color:#101827;
+    font-size:20px;
 }
 
-.logo h2 {
-    font-size: 19px;
-    font-weight: 800;
-}
+.logo h2 { font-size:19px; font-weight:800; }
 
 .logo p {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 3px;
+    font-size:11px;
+    color:var(--muted);
+    margin-top:3px;
 }
 
 .nav-links {
-    display: flex;
-    align-items: center;
-    gap: 22px;
+    display:flex;
+    align-items:center;
+    gap:22px;
 }
 
 .nav-links a {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--muted);
-    transition: .2s;
+    font-size:13px;
+    font-weight:600;
+    color:var(--muted);
+    transition:.2s;
 }
 
-.nav-links a:hover {
-    color: var(--gold);
-}
+.nav-links a:hover { color:var(--gold); }
 
 .theme-btn {
-    width: 40px;
-    height: 40px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    color: var(--gold);
-    background: var(--panel2);
+    width:40px;
+    height:40px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    color:var(--gold);
+    background:var(--panel2);
 }
 
 .hero {
-    padding: 75px 0 55px;
-    text-align: center;
-    background:
-        radial-gradient(circle at 50% 0%, rgba(57,120,215,.19), transparent 55%);
+    padding:75px 0 55px;
+    text-align:center;
+    background:radial-gradient(circle at 50% 0%,rgba(57,120,215,.19),transparent 55%);
 }
 
 .hero-tag {
-    display: inline-block;
-    padding: 8px 15px;
-    border: 1px solid rgba(232,185,91,.3);
-    border-radius: 30px;
-    color: var(--gold);
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 22px;
+    display:inline-block;
+    padding:8px 15px;
+    border:1px solid rgba(232,185,91,.3);
+    border-radius:30px;
+    color:var(--gold);
+    font-size:12px;
+    font-weight:700;
+    margin-bottom:22px;
 }
 
 .hero h1 {
-    font-size: clamp(32px, 5vw, 54px);
-    font-weight: 800;
-    line-height: 1.15;
-    margin-bottom: 17px;
+    font-size:clamp(32px,5vw,54px);
+    font-weight:800;
+    line-height:1.15;
+    margin-bottom:17px;
 }
 
-.hero h1 span {
-    color: var(--gold);
-}
+.hero h1 span { color:var(--gold); }
 
 .hero p {
-    max-width: 620px;
-    margin: auto;
-    color: var(--muted);
-    line-height: 1.8;
-    font-size: 14px;
+    max-width:620px;
+    margin:auto;
+    color:var(--muted);
+    line-height:1.8;
+    font-size:14px;
 }
 
 .search-box {
-    display: flex;
-    max-width: 570px;
-    margin: 30px auto 0;
-    padding: 7px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    box-shadow: var(--shadow);
+    display:flex;
+    max-width:570px;
+    margin:30px auto 0;
+    padding:7px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:15px;
+    box-shadow:var(--shadow);
 }
 
 .search-box input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    padding: 12px;
-    background: transparent;
-    color: var(--text);
+    flex:1;
+    min-width:0;
+    border:0;
+    outline:0;
+    padding:12px;
+    background:transparent;
+    color:var(--text);
 }
 
 .search-box button {
-    border: 0;
-    border-radius: 10px;
-    padding: 0 20px;
-    color: white;
-    background: var(--blue);
-    font-weight: 700;
+    border:0;
+    border-radius:10px;
+    padding:0 20px;
+    color:white;
+    background:var(--blue);
+    font-weight:700;
 }
 
 .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-    padding: 15px 0 55px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
+    padding:15px 0 55px;
 }
 
 .stat-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    padding: 25px;
-    border-radius: 17px;
-    box-shadow: var(--shadow);
-    text-align: center;
+    background:var(--panel);
+    border:1px solid var(--border);
+    padding:25px;
+    border-radius:17px;
+    box-shadow:var(--shadow);
+    text-align:center;
 }
 
 .stat-card i {
-    font-size: 22px;
-    color: var(--gold);
-    margin-bottom: 12px;
+    font-size:22px;
+    color:var(--gold);
+    margin-bottom:12px;
 }
 
 .stat-card h2 {
-    font-size: 28px;
-    margin-bottom: 5px;
+    font-size:28px;
+    margin-bottom:5px;
 }
 
 .stat-card p {
-    font-size: 12px;
-    color: var(--muted);
+    font-size:12px;
+    color:var(--muted);
 }
 
-section {
-    padding: 45px 0;
-}
+section { padding:45px 0; }
 
-.section-heading {
-    margin-bottom: 25px;
-}
+.section-heading { margin-bottom:25px; }
 
 .section-heading h2 {
-    font-size: 27px;
-    margin-bottom: 9px;
+    font-size:27px;
+    margin-bottom:9px;
 }
 
-.section-heading h2 span {
-    color: var(--gold);
-}
+.section-heading h2 span { color:var(--gold); }
 
 .section-heading p {
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.7;
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.7;
 }
 
 .rooms-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 17px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:17px;
 }
 
 .room-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 22px;
-    transition: .25s;
-    cursor: pointer;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:22px;
+    transition:.25s;
+    cursor:pointer;
 }
 
 .room-card:hover {
-    transform: translateY(-5px);
-    border-color: var(--gold);
-    box-shadow: var(--shadow);
+    transform:translateY(-5px);
+    border-color:var(--gold);
+    box-shadow:var(--shadow);
 }
 
 .room-card .room-icon {
-    width: 43px;
-    height: 43px;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    background: rgba(232,185,91,.12);
-    color: var(--gold);
-    margin-bottom: 16px;
-    font-size: 18px;
+    width:43px;
+    height:43px;
+    display:grid;
+    place-items:center;
+    border-radius:12px;
+    background:rgba(232,185,91,.12);
+    color:var(--gold);
+    margin-bottom:16px;
+    font-size:18px;
 }
 
 .room-card h3 {
-    font-size: 18px;
-    margin-bottom: 8px;
+    font-size:18px;
+    margin-bottom:8px;
 }
 
 .room-card p {
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.6;
-    margin-top: 5px;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.6;
+    margin-top:5px;
 }
 
 .room-status {
-    display: inline-block;
-    margin-top: 15px;
-    font-size: 10px;
-    padding: 6px 10px;
-    border-radius: 20px;
-    background: rgba(57,120,215,.15);
-    color: #79aaf6;
-    font-weight: 700;
+    display:inline-block;
+    margin-top:15px;
+    font-size:10px;
+    padding:6px 10px;
+    border-radius:20px;
+    background:rgba(57,120,215,.15);
+    color:#79aaf6;
+    font-weight:700;
 }
 
 .panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 17px;
-    padding: 25px;
-    box-shadow: var(--shadow);
-    margin-bottom: 22px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:17px;
+    padding:25px;
+    box-shadow:var(--shadow);
+    margin-bottom:22px;
 }
 
 .panel h3 {
-    font-size: 18px;
-    margin-bottom: 18px;
+    font-size:18px;
+    margin-bottom:18px;
 }
 
 .info-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
 }
 
 .info-item {
-    padding: 20px;
-    border-radius: 13px;
-    background: var(--panel2);
+    padding:20px;
+    border-radius:13px;
+    background:var(--panel2);
 }
 
 .info-item i {
-    color: var(--gold);
-    font-size: 20px;
-    margin-bottom: 12px;
+    color:var(--gold);
+    font-size:20px;
+    margin-bottom:12px;
 }
 
 .info-item h4 {
-    font-size: 14px;
-    margin-bottom: 7px;
+    font-size:14px;
+    margin-bottom:7px;
 }
 
 .info-item p {
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.7;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.7;
 }
 
 .form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
 }
 
-.form-group {
-    margin-bottom: 15px;
-}
+.form-group { margin-bottom:15px; }
 
-.form-group.full {
-    grid-column: 1 / -1;
-}
+.form-group.full { grid-column:1/-1; }
 
 .form-group label {
-    display: block;
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 8px;
-    color: var(--muted);
+    display:block;
+    font-size:12px;
+    font-weight:700;
+    margin-bottom:8px;
+    color:var(--muted);
 }
 
 .form-group input,
 .form-group select,
 .form-group textarea {
-    width: 100%;
-    padding: 12px 13px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    outline: none;
-    background: var(--input);
-    color: var(--text);
-    font-size: 13px;
+    width:100%;
+    padding:12px 13px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    outline:none;
+    background:var(--input);
+    color:var(--text);
+    font-size:13px;
 }
 
-.form-group textarea {
-    resize: vertical;
-}
+.form-group textarea { resize:vertical; }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
-    border-color: var(--blue);
+    border-color:var(--blue);
 }
 
 .form-group input[readonly],
 .form-group select:disabled {
-    opacity: .7;
-    cursor: not-allowed;
+    opacity:.7;
+    cursor:not-allowed;
 }
 
 .primary-btn,
 .secondary-btn,
 .danger-btn {
-    border: 0;
-    border-radius: 10px;
-    padding: 12px 18px;
-    font-size: 12px;
-    font-weight: 700;
-    transition: .2s;
+    border:0;
+    border-radius:10px;
+    padding:12px 18px;
+    font-size:12px;
+    font-weight:700;
+    transition:.2s;
 }
 
 .primary-btn {
-    background: var(--blue);
-    color: white;
+    background:var(--blue);
+    color:white;
 }
 
-.primary-btn:hover {
-    filter: brightness(1.15);
-}
+.primary-btn:hover { filter:brightness(1.15); }
 
 .secondary-btn {
-    background: var(--panel2);
-    color: var(--text);
-    border: 1px solid var(--border);
+    background:var(--panel2);
+    color:var(--text);
+    border:1px solid var(--border);
 }
 
 .danger-btn {
-    background: #a93232;
-    color: white;
+    background:#a93232;
+    color:white;
 }
 
 .message {
-    margin-top: 13px;
-    font-size: 12px;
-    color: var(--gold);
-    line-height: 1.6;
+    margin-top:13px;
+    font-size:12px;
+    color:var(--gold);
+    line-height:1.6;
 }
 
-.hidden {
-    display: none !important;
-}
-
-.auth-switch {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-}
-
-.auth-switch button {
-    flex: 1;
-}
+.hidden { display:none !important; }
 
 .account-note {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.7;
-    margin-bottom: 18px;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.7;
+    margin-bottom:18px;
 }
 
 .list-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-    flex-wrap: wrap;
-    margin-bottom: 17px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:15px;
+    flex-wrap:wrap;
+    margin-bottom:17px;
 }
 
-.list-header h3 {
-    margin: 0;
-}
+.list-header h3 { margin:0; }
 
 .student-list {
-    display: grid;
-    gap: 12px;
+    display:grid;
+    gap:12px;
 }
 
 .student-card {
-    padding: 17px;
-    border: 1px solid var(--border);
-    background: var(--panel2);
-    border-radius: 13px;
+    padding:17px;
+    border:1px solid var(--border);
+    background:var(--panel2);
+    border-radius:13px;
 }
 
 .student-card h4 {
-    font-size: 15px;
-    margin-bottom: 8px;
+    font-size:15px;
+    margin-bottom:8px;
 }
 
 .student-card p {
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.8;
-    overflow-wrap: anywhere;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.8;
+    overflow-wrap:anywhere;
 }
 
-.student-card a {
-    color: #76aaff;
-}
+.student-card a { color:#76aaff; }
 
 .student-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:12px;
 }
 
 .student-actions button {
-    padding: 8px 12px;
-    font-size: 11px;
+    padding:8px 12px;
+    font-size:11px;
 }
 
 .student-actions select {
-    padding: 8px;
-    background: var(--input);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    padding:8px;
+    background:var(--input);
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:8px;
 }
 
 #searchInput {
-    width: 100%;
-    max-width: 380px;
-    padding: 12px;
-    background: var(--input);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    outline: none;
+    width:100%;
+    max-width:380px;
+    padding:12px;
+    background:var(--input);
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:10px;
+    outline:none;
 }
 
 footer {
-    margin-top: 45px;
-    padding: 30px 0;
-    border-top: 1px solid var(--border);
-    text-align: center;
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.8;
+    margin-top:45px;
+    padding:30px 0;
+    border-top:1px solid var(--border);
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.8;
 }
 
-footer strong {
-    color: var(--gold);
+footer strong { color:var(--gold); }
+
+@media(max-width:900px) {
+    .rooms-grid { grid-template-columns:repeat(3,1fr); }
+    .nav-links { gap:12px; }
 }
 
-@media(max-width: 900px) {
-    .rooms-grid {
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-    .nav-links {
-        gap: 12px;
-    }
-}
-
-@media(max-width: 650px) {
+@media(max-width:650px) {
     .navbar {
-        flex-wrap: wrap;
-        padding: 13px 0;
+        flex-wrap:wrap;
+        padding:13px 0;
     }
 
     .nav-links {
-        order: 3;
-        width: 100%;
-        overflow-x: auto;
-        padding: 8px 0;
+        order:3;
+        width:100%;
+        overflow-x:auto;
+        padding:8px 0;
     }
 
-    .nav-links a {
-        white-space: nowrap;
-    }
+    .nav-links a { white-space:nowrap; }
 
     .stats {
-        grid-template-columns: 1fr;
-        gap: 12px;
+        grid-template-columns:1fr;
+        gap:12px;
     }
 
     .rooms-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 11px;
+        grid-template-columns:repeat(2,1fr);
+        gap:11px;
     }
 
-    .room-card {
-        padding: 15px;
-    }
-
-    .room-card h3 {
-        font-size: 15px;
-    }
+    .room-card { padding:15px; }
+    .room-card h3 { font-size:15px; }
 
     .info-grid,
-    .form-grid {
-        grid-template-columns: 1fr;
-    }
+    .form-grid { grid-template-columns:1fr; }
 
-    .form-group.full {
-        grid-column: auto;
-    }
+    .form-group.full { grid-column:auto; }
 
-    .hero {
-        padding: 55px 0 35px;
-    }
-
-    .hero h1 {
-        font-size: 34px;
-    }
-
-    .panel {
-        padding: 18px;
-    }
+    .hero { padding:55px 0 35px; }
+    .hero h1 { font-size:34px; }
+    .panel { padding:18px; }
 }
 
-@media(max-width: 360px) {
-    .rooms-grid {
-        grid-template-columns: 1fr;
-    }
+@media(max-width:360px) {
+    .rooms-grid { grid-template-columns:1fr; }
 }
 </style>
 </head>
@@ -645,7 +568,6 @@ footer strong {
             <div class="logo-icon">
                 <i class="fa-solid fa-building"></i>
             </div>
-
             <div>
                 <h2>7th Floor</h2>
                 <p>Student Directory</p>
@@ -658,7 +580,6 @@ footer strong {
             <a href="#search">Search</a>
             <a href="#floor">Floor Info</a>
             <a href="#admin">Management</a>
-            <a href="#student-account">Student Account</a>
         </nav>
 
         <button class="theme-btn" id="themeToggle" type="button" title="Toggle theme">
@@ -671,7 +592,6 @@ footer strong {
 <main>
 
     <!-- HERO -->
-
     <section class="hero" id="home">
         <div class="container">
 
@@ -689,11 +609,8 @@ footer strong {
             </p>
 
             <div class="search-box">
-                <input
-                    type="text"
-                    id="heroSearch"
-                    placeholder="Search by name, ID or room..."
-                >
+                <input type="text" id="heroSearch"
+                    placeholder="Search by name, ID or room...">
 
                 <button type="button" id="heroSearchButton">
                     <i class="fa-solid fa-magnifying-glass"></i>
@@ -705,7 +622,6 @@ footer strong {
     </section>
 
     <!-- STATISTICS -->
-
     <div class="container">
         <div class="stats">
 
@@ -718,7 +634,7 @@ footer strong {
             <div class="stat-card">
                 <i class="fa-solid fa-users"></i>
                 <h2 id="totalStudents">0</h2>
-                <p>Registered Students</p>
+                <p>Total Residents</p>
             </div>
 
             <div class="stat-card">
@@ -731,7 +647,6 @@ footer strong {
     </div>
 
     <!-- ROOM DIRECTORY -->
-
     <section id="rooms-section">
         <div class="container">
 
@@ -740,15 +655,12 @@ footer strong {
                 <p>Explore all 16 rooms of the 7th Floor.</p>
             </div>
 
-            <div class="rooms-grid" id="rooms">
-                <!-- Generated by app.js -->
-            </div>
+            <div class="rooms-grid" id="rooms"></div>
 
         </div>
     </section>
 
     <!-- SEARCH -->
-
     <section id="search">
         <div class="container">
 
@@ -761,11 +673,8 @@ footer strong {
             </div>
 
             <div class="panel">
-                <input
-                    type="text"
-                    id="searchInput"
-                    placeholder="Enter name, student ID, department or room..."
-                >
+                <input type="text" id="searchInput"
+                    placeholder="Enter name, student ID, department or room...">
             </div>
 
             <div class="panel">
@@ -785,7 +694,6 @@ footer strong {
     </section>
 
     <!-- FLOOR INFORMATION -->
-
     <section id="floor">
         <div class="container">
 
@@ -805,7 +713,7 @@ footer strong {
                 <div class="info-item">
                     <i class="fa-solid fa-users"></i>
                     <h4>64 Student Capacity</h4>
-                    <p>Four students per room.</p>
+                    <p>Maximum four students per room.</p>
                 </div>
 
                 <div class="info-item">
@@ -819,7 +727,6 @@ footer strong {
     </section>
 
     <!-- MANAGEMENT PANEL -->
-
     <section id="admin">
         <div class="container">
 
@@ -832,7 +739,6 @@ footer strong {
             </div>
 
             <!-- LOGIN -->
-
             <div class="panel" id="loginArea">
 
                 <h3>
@@ -844,29 +750,25 @@ footer strong {
 
                     <div class="form-group">
                         <label for="adminEmail">Email Address</label>
-
-                        <input
-                            type="email"
-                            id="adminEmail"
-                            placeholder="Enter email address"
-                            required
-                        >
+                        <input type="email" id="adminEmail"
+                            placeholder="Enter email address" required>
                     </div>
 
                     <div class="form-group">
                         <label for="adminPassword">Password</label>
-
-                        <input
-                            type="password"
-                            id="adminPassword"
-                            placeholder="Enter password"
-                            required
-                        >
+                        <input type="password" id="adminPassword"
+                            placeholder="Enter password" required>
                     </div>
 
                     <button type="submit" class="primary-btn">
                         <i class="fa-solid fa-right-to-bracket"></i>
                         Login
+                    </button>
+
+                    <button type="button" class="secondary-btn"
+                        id="forgotPasswordButton" style="margin-left:8px;">
+                        <i class="fa-solid fa-key"></i>
+                        Forgot Password?
                     </button>
 
                     <p class="message" id="loginMessage"></p>
@@ -875,7 +777,6 @@ footer strong {
             </div>
 
             <!-- DASHBOARD -->
-
             <div class="panel hidden" id="adminArea">
 
                 <div class="list-header">
@@ -885,11 +786,7 @@ footer strong {
                         <p class="account-note" id="adminStatus"></p>
                     </div>
 
-                    <button
-                        type="button"
-                        class="danger-btn"
-                        id="logoutButton"
-                    >
+                    <button type="button" class="danger-btn" id="logoutButton">
                         <i class="fa-solid fa-right-from-bracket"></i>
                         Logout
                     </button>
@@ -897,7 +794,6 @@ footer strong {
                 </div>
 
                 <!-- ROOM MANAGEMENT -->
-
                 <div class="panel">
 
                     <h3>
@@ -916,63 +812,28 @@ footer strong {
                         <div class="form-grid">
 
                             <div class="form-group">
-                                <label for="managedRoomSelect">
-                                    Room Number
-                                </label>
-
+                                <label for="managedRoomSelect">Room Number</label>
                                 <select id="managedRoomSelect" required>
                                     <option value="">Select room</option>
-                                    <option value="701">Room 701</option>
-                                    <option value="702">Room 702</option>
-                                    <option value="703">Room 703</option>
-                                    <option value="704">Room 704</option>
-                                    <option value="705">Room 705</option>
-                                    <option value="706">Room 706</option>
-                                    <option value="707">Room 707</option>
-                                    <option value="708">Room 708</option>
-                                    <option value="709">Room 709</option>
-                                    <option value="710">Room 710</option>
-                                    <option value="711">Room 711</option>
-                                    <option value="712">Room 712</option>
-                                    <option value="713">Room 713</option>
-                                    <option value="714">Room 714</option>
-                                    <option value="715">Room 715</option>
-                                    <option value="716">Room 716</option>
                                 </select>
                             </div>
 
                             <div class="form-group">
-                                <label for="customRoomName">
-                                    Custom Room Name
-                                </label>
-
-                                <input
-                                    type="text"
-                                    id="customRoomName"
-                                    placeholder="Enter room name"
-                                    required
-                                >
+                                <label for="customRoomName">Custom Room Name</label>
+                                <input type="text" id="customRoomName"
+                                    placeholder="Enter room name" required>
                             </div>
 
                             <div class="form-group full">
-                                <label for="roomDescription">
-                                    Room Details
-                                </label>
-
-                                <textarea
-                                    id="roomDescription"
-                                    rows="3"
-                                    placeholder="Write room details..."
-                                ></textarea>
+                                <label for="roomDescription">Room Details</label>
+                                <textarea id="roomDescription" rows="3"
+                                    placeholder="Write room details..."></textarea>
                             </div>
 
                         </div>
 
-                        <button
-                            type="submit"
-                            class="primary-btn"
-                            id="saveRoomNameButton"
-                        >
+                        <button type="submit" class="primary-btn"
+                            id="saveRoomNameButton">
                             <i class="fa-solid fa-floppy-disk"></i>
                             Save Room Details
                         </button>
@@ -983,7 +844,6 @@ footer strong {
                 </div>
 
                 <!-- ADD STUDENT -->
-
                 <div class="panel">
 
                     <h3>
@@ -991,97 +851,55 @@ footer strong {
                         Add Student
                     </h3>
 
+                    <p class="account-note">
+                        Each room can contain a maximum of four students.
+                    </p>
+
                     <form id="studentForm">
 
                         <div class="form-grid">
 
                             <div class="form-group">
                                 <label for="studentName">Full Name</label>
-
-                                <input
-                                    type="text"
-                                    id="studentName"
-                                    placeholder="Student full name"
-                                    required
-                                >
+                                <input type="text" id="studentName"
+                                    placeholder="Student full name" required>
                             </div>
 
                             <div class="form-group">
                                 <label for="studentId">Student ID</label>
-
-                                <input
-                                    type="text"
-                                    id="studentId"
-                                    placeholder="Student ID"
-                                    required
-                                >
+                                <input type="text" id="studentId"
+                                    placeholder="Student ID" required>
                             </div>
 
                             <div class="form-group">
                                 <label for="studentDepartment">Department</label>
-
-                                <input
-                                    type="text"
-                                    id="studentDepartment"
-                                    placeholder="Department"
-                                    required
-                                >
+                                <input type="text" id="studentDepartment"
+                                    placeholder="Department" required>
                             </div>
 
                             <div class="form-group">
                                 <label for="studentRoom">Room Number</label>
-
                                 <select id="studentRoom" required>
                                     <option value="">Select room</option>
-                                    <option value="701">701</option>
-                                    <option value="702">702</option>
-                                    <option value="703">703</option>
-                                    <option value="704">704</option>
-                                    <option value="705">705</option>
-                                    <option value="706">706</option>
-                                    <option value="707">707</option>
-                                    <option value="708">708</option>
-                                    <option value="709">709</option>
-                                    <option value="710">710</option>
-                                    <option value="711">711</option>
-                                    <option value="712">712</option>
-                                    <option value="713">713</option>
-                                    <option value="714">714</option>
-                                    <option value="715">715</option>
-                                    <option value="716">716</option>
                                 </select>
                             </div>
 
                             <div class="form-group">
                                 <label for="studentPhone">Phone Number</label>
-
-                                <input
-                                    type="tel"
-                                    id="studentPhone"
-                                    placeholder="Phone number"
-                                >
+                                <input type="tel" id="studentPhone"
+                                    placeholder="Phone number">
                             </div>
 
                             <div class="form-group">
                                 <label for="studentWhatsapp">WhatsApp Number</label>
-
-                                <input
-                                    type="tel"
-                                    id="studentWhatsapp"
-                                    placeholder="WhatsApp number"
-                                >
+                                <input type="tel" id="studentWhatsapp"
+                                    placeholder="WhatsApp number">
                             </div>
 
                             <div class="form-group full">
-                                <label for="studentFacebook">
-                                    Facebook Profile Link
-                                </label>
-
-                                <input
-                                    type="url"
-                                    id="studentFacebook"
-                                    placeholder="https://facebook.com/..."
-                                >
+                                <label for="studentFacebook">Facebook Profile Link</label>
+                                <input type="url" id="studentFacebook"
+                                    placeholder="https://facebook.com/...">
                             </div>
 
                         </div>
@@ -1096,27 +914,7 @@ footer strong {
                     </form>
                 </div>
 
-                <!-- PENDING APPLICATIONS -->
-
-                <div class="panel">
-
-                    <div class="list-header">
-                        <h3>
-                            <i class="fa-solid fa-user-clock"></i>
-                            Pending Student Applications
-                        </h3>
-                    </div>
-
-                    <div class="student-list" id="pendingApplications">
-                        <p class="account-note">
-                            Pending applications will appear here.
-                        </p>
-                    </div>
-
-                </div>
-
                 <!-- MANAGE STUDENTS -->
-
                 <div class="panel">
 
                     <h3>
@@ -1136,316 +934,9 @@ footer strong {
         </div>
     </section>
 
-    <!-- STUDENT ACCOUNT -->
-
-    <section id="student-account">
-        <div class="container">
-
-            <div class="section-heading">
-                <h2>Student <span>Account</span></h2>
-                <p>
-                    Register or log in to access your student account.
-                </p>
-            </div>
-
-            <!-- STUDENT AUTH -->
-
-            <div class="panel" id="studentAuthArea">
-
-                <div class="auth-switch">
-
-                    <button
-                        type="button"
-                        class="primary-btn"
-                        id="showStudentLogin"
-                    >
-                        Student Login
-                    </button>
-
-                    <button
-                        type="button"
-                        class="secondary-btn"
-                        id="showStudentRegister"
-                    >
-                        Create Account
-                    </button>
-
-                </div>
-
-                <!-- LOGIN -->
-
-                <div id="studentLoginArea">
-
-                    <h3>Student Login</h3>
-
-                    <form id="studentLoginForm">
-
-                        <div class="form-group">
-                            <label for="studentLoginEmail">
-                                Email Address
-                            </label>
-
-                            <input
-                                type="email"
-                                id="studentLoginEmail"
-                                required
-                                placeholder="Enter email"
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="studentLoginPassword">
-                                Password
-                            </label>
-
-                            <input
-                                type="password"
-                                id="studentLoginPassword"
-                                required
-                                placeholder="Enter password"
-                            >
-                        </div>
-
-                        <button type="submit" class="primary-btn">
-                            Login
-                        </button>
-
-                    </form>
-                </div>
-
-                <!-- REGISTRATION -->
-
-                <div id="studentRegisterArea" class="hidden">
-
-                    <h3>Student Registration</h3>
-
-                    <p class="account-note">
-                        Submit your information for administrator approval.
-                        Your room will be assigned after approval.
-                    </p>
-
-                    <form id="studentRegisterForm">
-
-                        <div class="form-grid">
-
-                            <div class="form-group">
-                                <label for="registerName">Full Name</label>
-
-                                <input
-                                    type="text"
-                                    id="registerName"
-                                    required
-                                    placeholder="Your full name"
-                                >
-                            </div>
-
-                            <div class="form-group">
-                                <label for="registerStudentId">Student ID</label>
-
-                                <input
-                                    type="text"
-                                    id="registerStudentId"
-                                    required
-                                    placeholder="Your student ID"
-                                >
-                            </div>
-
-                            <div class="form-group">
-                                <label for="registerDepartment">Department</label>
-
-                                <input
-                                    type="text"
-                                    id="registerDepartment"
-                                    required
-                                    placeholder="Your department"
-                                >
-                            </div>
-
-                            <div class="form-group">
-                                <label for="registerEmail">Email Address</label>
-
-                                <input
-                                    type="email"
-                                    id="registerEmail"
-                                    required
-                                    placeholder="Your email"
-                                >
-                            </div>
-
-                            <div class="form-group">
-                                <label for="registerPhone">Phone Number</label>
-
-                                <input
-                                    type="tel"
-                                    id="registerPhone"
-                                    placeholder="Your phone number"
-                                >
-                            </div>
-
-                            <div class="form-group">
-                                <label for="registerWhatsapp">WhatsApp Number</label>
-
-                                <input
-                                    type="tel"
-                                    id="registerWhatsapp"
-                                    placeholder="Your WhatsApp number"
-                                >
-                            </div>
-
-                            <div class="form-group full">
-                                <label for="registerFacebook">
-                                    Facebook Profile Link
-                                </label>
-
-                                <input
-                                    type="url"
-                                    id="registerFacebook"
-                                    placeholder="https://facebook.com/..."
-                                >
-                            </div>
-
-                            <div class="form-group full">
-                                <label for="registerPassword">
-                                    Create Password
-                                </label>
-
-                                <input
-                                    type="password"
-                                    id="registerPassword"
-                                    minlength="6"
-                                    required
-                                    placeholder="Minimum 6 characters"
-                                >
-                            </div>
-
-                        </div>
-
-                        <button type="submit" class="primary-btn">
-                            <i class="fa-solid fa-user-plus"></i>
-                            Submit Registration
-                        </button>
-
-                    </form>
-                </div>
-
-                <p class="message" id="studentAuthMessage"></p>
-
-            </div>
-
-            <!-- STUDENT PROFILE -->
-
-            <div class="panel hidden" id="studentArea">
-
-                <div class="list-header">
-
-                    <h3>My Student Profile</h3>
-
-                    <button
-                        type="button"
-                        class="danger-btn"
-                        id="studentLogoutButton"
-                    >
-                        Logout
-                    </button>
-
-                </div>
-
-                <p class="account-note" id="studentApprovalStatus"></p>
-
-                <form id="studentProfileForm">
-
-                    <div class="form-grid">
-
-                        <div class="form-group">
-                            <label for="profileName">Full Name</label>
-
-                            <input
-                                type="text"
-                                id="profileName"
-                                required
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="profileStudentId">Student ID</label>
-
-                            <input
-                                type="text"
-                                id="profileStudentId"
-                                readonly
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="profileDepartment">Department</label>
-
-                            <input
-                                type="text"
-                                id="profileDepartment"
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="profileRoom">Assigned Room</label>
-
-                            <input
-                                type="text"
-                                id="profileRoom"
-                                readonly
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="profilePhone">Phone Number</label>
-
-                            <input
-                                type="tel"
-                                id="profilePhone"
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="profileWhatsapp">WhatsApp Number</label>
-
-                            <input
-                                type="tel"
-                                id="profileWhatsapp"
-                            >
-                        </div>
-
-                        <div class="form-group full">
-                            <label for="profileFacebook">
-                                Facebook Profile Link
-                            </label>
-
-                            <input
-                                type="url"
-                                id="profileFacebook"
-                            >
-                        </div>
-
-                    </div>
-
-                    <button
-                        type="submit"
-                        class="primary-btn"
-                        id="saveProfileButton"
-                    >
-                        Save Profile
-                    </button>
-
-                </form>
-
-                <p class="message" id="profileMessage"></p>
-
-            </div>
-        </div>
-    </section>
-
 </main>
 
 <!-- FOOTER -->
-
 <footer>
     <div class="container">
         <p><strong>7th Floor Student Directory</strong></p>
@@ -1454,8 +945,7 @@ footer strong {
     </div>
 </footer>
 
-<!-- THEME AND NAVIGATION SCRIPT -->
-
+<!-- THEME AND SEARCH SCRIPT -->
 <script>
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -1463,17 +953,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (localStorage.getItem("floorTheme") === "light") {
         document.body.classList.add("light");
-
-        themeToggle.innerHTML =
-            '<i class="fa-solid fa-sun"></i>';
+        themeToggle.innerHTML = '<i class="fa-solid fa-sun"></i>';
     }
 
     themeToggle.addEventListener("click", () => {
 
         document.body.classList.toggle("light");
 
-        const isLight =
-            document.body.classList.contains("light");
+        const isLight = document.body.classList.contains("light");
 
         localStorage.setItem(
             "floorTheme",
@@ -1485,37 +972,16 @@ document.addEventListener("DOMContentLoaded", () => {
             : '<i class="fa-solid fa-moon"></i>';
     });
 
-    document.getElementById("showStudentLogin")
-        .addEventListener("click", () => {
-
-            document.getElementById("studentLoginArea")
-                .classList.remove("hidden");
-
-            document.getElementById("studentRegisterArea")
-                .classList.add("hidden");
-        });
-
-    document.getElementById("showStudentRegister")
-        .addEventListener("click", () => {
-
-            document.getElementById("studentRegisterArea")
-                .classList.remove("hidden");
-
-            document.getElementById("studentLoginArea")
-                .classList.add("hidden");
-        });
-
     document.getElementById("heroSearchButton")
         .addEventListener("click", () => {
 
             const searchValue =
                 document.getElementById("heroSearch").value.trim();
 
-            document.getElementById("searchInput").value =
-                searchValue;
+            document.getElementById("searchInput").value = searchValue;
 
             document.getElementById("search")
-                .scrollIntoView({ behavior: "smooth" });
+                .scrollIntoView({ behavior:"smooth" });
 
             document.getElementById("searchInput")
                 .dispatchEvent(new Event("input"));
@@ -1523,7 +989,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("heroSearch")
         .addEventListener("keydown", (event) => {
-
             if (event.key === "Enter") {
                 document.getElementById("heroSearchButton").click();
             }
