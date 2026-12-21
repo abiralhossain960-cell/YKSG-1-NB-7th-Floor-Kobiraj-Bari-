@@ -134,7 +134,7 @@ function setSelectOptions(select, includeDefault = false) {
 
 // ======================================
 // CREATE MISSING ROOM DOCUMENTS
-// Main Admin only
+// MAIN ADMIN ONLY
 // ======================================
 
 async function initializeRooms() {
@@ -391,7 +391,6 @@ async function showManagementPanel(user) {
             false
         );
 
-        // Create all 16 room documents if missing.
         await initializeRooms();
 
     } else {
@@ -407,7 +406,6 @@ async function showManagementPanel(user) {
         $("studentRoom").value = managedRoom;
         $("studentRoom").disabled = true;
 
-        // Sub-Admin cannot approve applications.
         setHidden(
             $("pendingApplications")?.parentElement,
             true
@@ -416,6 +414,11 @@ async function showManagementPanel(user) {
 
     await loadRooms();
     await loadStudents();
+
+    // FIX: LOAD PENDING APPLICATIONS FOR MAIN ADMIN
+    if (isMainAdmin()) {
+        await loadPendingApplications();
+    }
 
     if (isSubAdmin()) {
         $("managedRoomSelect").value = managedRoom;
@@ -756,6 +759,9 @@ async function loadPendingApplications() {
 
     if (!container || !isMainAdmin()) return;
 
+    container.innerHTML =
+        '<p class="account-note">Loading applications...</p>';
+
     try {
         const snapshot = await getDocs(
             collection(db, "applications")
@@ -776,9 +782,9 @@ async function loadPendingApplications() {
 
         container.innerHTML = applications.map(app => `
             <div class="student-card">
-                <h4>${escapeHTML(app.name)}</h4>
+                <h4>${escapeHTML(app.name || "Unknown Student")}</h4>
 
-                <p>Student ID: ${escapeHTML(app.studentId)}</p>
+                <p>Student ID: ${escapeHTML(app.studentId || "N/A")}</p>
                 <p>Department: ${escapeHTML(app.department || "N/A")}</p>
                 <p>Email: ${escapeHTML(app.email || "N/A")}</p>
                 <p>Phone: ${escapeHTML(app.phone || "N/A")}</p>
@@ -791,12 +797,14 @@ async function loadPendingApplications() {
                         `).join("")}
                     </select>
 
-                    <button class="primary-btn"
+                    <button type="button"
+                        class="primary-btn"
                         data-approve="${escapeHTML(app.id)}">
                         Approve
                     </button>
 
-                    <button class="danger-btn"
+                    <button type="button"
+                        class="danger-btn"
                         data-reject="${escapeHTML(app.id)}">
                         Reject
                     </button>
@@ -808,12 +816,17 @@ async function loadPendingApplications() {
         console.error("Application loading error:", error);
 
         container.innerHTML =
-            '<p class="account-note">Could not load applications.</p>';
+            `<p class="account-note">Could not load applications: ${escapeHTML(error.message)}</p>`;
     }
 }
 
+// ======================================
+// APPROVE / REJECT APPLICATION
+// ======================================
+
 $("pendingApplications")?.addEventListener("click", async (event) => {
     const button = event.target.closest("button");
+
     if (!button || !isMainAdmin()) return;
 
     const approveId = button.dataset.approve;
@@ -830,11 +843,15 @@ $("pendingApplications")?.addEventListener("click", async (event) => {
         }
 
         try {
+            button.disabled = true;
+            button.textContent = "Approving...";
+
             const applicationRef = doc(db, "applications", approveId);
             const applicationSnap = await getDoc(applicationRef);
 
             if (!applicationSnap.exists()) {
                 alert("Application not found.");
+                await loadPendingApplications();
                 return;
             }
 
@@ -863,8 +880,11 @@ $("pendingApplications")?.addEventListener("click", async (event) => {
             await loadStudents();
 
         } catch (error) {
-            console.error(error);
+            console.error("Approval error:", error);
+
             alert("Approval failed: " + error.message);
+
+            await loadPendingApplications();
         }
     }
 
@@ -874,6 +894,9 @@ $("pendingApplications")?.addEventListener("click", async (event) => {
         }
 
         try {
+            button.disabled = true;
+            button.textContent = "Rejecting...";
+
             await updateDoc(doc(db, "applications", rejectId), {
                 status: "rejected",
                 updatedAt: serverTimestamp()
@@ -884,8 +907,11 @@ $("pendingApplications")?.addEventListener("click", async (event) => {
             await loadPendingApplications();
 
         } catch (error) {
-            console.error(error);
+            console.error("Rejection error:", error);
+
             alert("Rejection failed: " + error.message);
+
+            await loadPendingApplications();
         }
     }
 });
@@ -923,12 +949,14 @@ function renderManagerStudents() {
             <p>Room: ${escapeHTML(student.room || "N/A")}</p>
 
             <div class="student-actions">
-                <button class="secondary-btn"
+                <button type="button"
+                    class="secondary-btn"
                     data-edit-student="${escapeHTML(student.id)}">
                     Edit
                 </button>
 
-                <button class="danger-btn"
+                <button type="button"
+                    class="danger-btn"
                     data-delete-student="${escapeHTML(student.id)}">
                     Delete
                 </button>
@@ -1114,7 +1142,6 @@ searchInput?.addEventListener("input", () => {
 // ======================================
 
 onAuthStateChanged(auth, async (user) => {
-    // During registration, ignore the temporary authenticated user.
     if (registrationInProgress && user) return;
 
     currentUser = user;
@@ -1148,7 +1175,7 @@ onAuthStateChanged(auth, async (user) => {
 
         showMessage(
             studentAuthMessage,
-            "Could not verify account permissions."
+            "Could not verify account permissions: " + error.message
         );
 
         await signOut(auth);
