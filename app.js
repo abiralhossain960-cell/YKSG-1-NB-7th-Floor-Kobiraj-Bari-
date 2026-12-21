@@ -10,7 +10,6 @@ import {
 
 import {
     collection,
-    addDoc,
     getDocs,
     doc,
     getDoc,
@@ -47,7 +46,6 @@ const $ = (id) => document.getElementById(id);
 
 function showMessage(id, message, success = false) {
     const element = $(id);
-
     if (!element) return;
 
     element.textContent = message;
@@ -256,19 +254,29 @@ function renderRooms() {
         card.addEventListener("click", () => {
             const room = card.dataset.room;
 
-            $("searchInput").value = room;
-            $("studentHeading").textContent = getRoomDisplay(room);
+            if ($("searchInput")) {
+                $("searchInput").value = room;
+            }
+
+            if ($("studentHeading")) {
+                $("studentHeading").textContent = getRoomDisplay(room);
+            }
 
             renderPublicStudents(room);
 
-            $("search").scrollIntoView({
+            $("search")?.scrollIntoView({
                 behavior: "smooth"
             });
         });
     });
 
-    $("totalRooms").textContent = ROOMS.length;
-    $("totalStudents").textContent = students.length;
+    if ($("totalRooms")) {
+        $("totalRooms").textContent = ROOMS.length;
+    }
+
+    if ($("totalStudents")) {
+        $("totalStudents").textContent = students.length;
+    }
 }
 
 // =====================================
@@ -287,7 +295,27 @@ async function loadStudents() {
     renderManagerStudents();
     renderRooms();
 
-    $("totalStudents").textContent = students.length;
+    if ($("totalStudents")) {
+        $("totalStudents").textContent = students.length;
+    }
+}
+
+// =====================================
+// PUBLIC DIRECTORY LOADING
+// =====================================
+
+async function loadPublicDirectory() {
+    try {
+        await loadRooms();
+    } catch (error) {
+        console.error("Public room loading error:", error);
+    }
+
+    try {
+        await loadStudents();
+    } catch (error) {
+        console.error("Public student loading error:", error);
+    }
 }
 
 // =====================================
@@ -386,9 +414,10 @@ async function checkUserRole(user) {
     const adminRef = doc(db, "admins", user.uid);
     const adminSnap = await getDoc(adminRef);
 
-    if (adminSnap.exists() &&
-        adminSnap.data().role === "admin") {
-
+    if (
+        adminSnap.exists() &&
+        adminSnap.data().role === "admin"
+    ) {
         currentRole = "admin";
         managedRoom = null;
 
@@ -401,9 +430,10 @@ async function checkUserRole(user) {
     if (managerSnap.exists()) {
         const data = managerSnap.data();
 
-        if (data.role === "subAdmin" &&
-            ROOMS.includes(normalizeRoom(data.room))) {
-
+        if (
+            data.role === "subAdmin" &&
+            ROOMS.includes(normalizeRoom(data.room))
+        ) {
             currentRole = "subAdmin";
             managedRoom = normalizeRoom(data.room);
 
@@ -427,6 +457,7 @@ async function showManagementPanel() {
 
     if (isAdmin()) {
         $("authStatus").textContent = "Main Admin Dashboard";
+
         $("adminStatus").textContent =
             "You have full control over all 16 rooms.";
     } else {
@@ -579,6 +610,10 @@ onAuthStateChanged(auth, async (user) => {
         setHidden("loginArea", false);
         setHidden("adminArea", true);
 
+        // IMPORTANT:
+        // Load public directory even without login.
+        await loadPublicDirectory();
+
         return;
     }
 
@@ -723,7 +758,6 @@ $("studentForm").addEventListener("submit", async (event) => {
             return;
         }
 
-        // Select an unused fixed slot.
         let availableSlot = null;
 
         for (let slot = 1; slot <= MAX_STUDENTS_PER_ROOM; slot++) {
@@ -973,7 +1007,10 @@ async function removeStudent(studentDocumentId) {
 // =====================================
 
 $("searchInput").addEventListener("input", () => {
-    $("studentHeading").textContent = "Student Directory";
+    if ($("studentHeading")) {
+        $("studentHeading").textContent = "Student Directory";
+    }
+
     renderPublicStudents();
 });
 
