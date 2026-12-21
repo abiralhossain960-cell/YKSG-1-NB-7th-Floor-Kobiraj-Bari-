@@ -13,240 +13,302 @@ import {
     getDocs,
     doc,
     getDoc,
-    query,
-    where,
-    orderBy
+    serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// GLOBAL DATA
+// ELEMENTS
+const loginForm = document.getElementById("loginForm");
+const studentForm = document.getElementById("studentForm");
+const loginArea = document.getElementById("loginArea");
+const adminArea = document.getElementById("adminArea");
+const loginMessage = document.getElementById("loginMessage");
+const authStatus = document.getElementById("authStatus");
+const studentList = document.getElementById("studentList");
+const studentHeading = document.getElementById("studentHeading");
+const searchInput = document.getElementById("searchInput");
+
 let currentUser = null;
 let isAdmin = false;
 let students = [];
+let selectedRoom = null;
+
+// SAFE HTML TEXT
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+// CREATE ROOMS
+const roomsContainer = document.getElementById("rooms");
+
+for (let i = 1; i <= 16; i++) {
+    const room = document.createElement("div");
+    room.className = "room";
+    room.dataset.room = i;
+
+    room.innerHTML = `
+        <div class="room-icon">
+            <i class="fa-solid fa-bed"></i>
+        </div>
+        <div class="room-info">
+            <h3>Room ${i}</h3>
+            <p id="roomCount${i}">0 Students</p>
+        </div>
+        <div class="room-arrow">
+            <i class="fa-solid fa-arrow-right"></i>
+        </div>
+    `;
+
+    room.addEventListener("click", () => showRoom(i));
+    roomsContainer.appendChild(room);
+}
+
+// DARK / LIGHT MODE
+document.getElementById("themeButton").addEventListener("click", () => {
+    document.body.classList.toggle("light");
+
+    const light = document.body.classList.contains("light");
+
+    document.getElementById("themeText").textContent =
+        light ? "Dark Mode" : "Light Mode";
+});
 
 // ADMIN LOGIN
-window.adminLogin = async function(email, password) {
+loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const email = document.getElementById("adminEmail").value.trim();
+    const password = document.getElementById("adminPassword").value;
+
+    loginMessage.textContent = "Checking administrator account...";
 
     try {
-
-        const result = await signInWithEmailAndPassword(
-            auth,
-            email,
-            password
-        );
-
-        const user = result.user;
-
-        const adminRef = doc(db, "admins", user.uid);
-        const adminSnap = await getDoc(adminRef);
-
-        if (!adminSnap.exists() || adminSnap.data().role !== "admin") {
-
-            await signOut(auth);
-
-            alert("You are not an authorized Admin!");
-            return;
-        }
-
-        alert("Admin Login Successful!");
-
-    } catch(error) {
-
-        alert("Login Error: " + error.message);
-
+        await signInWithEmailAndPassword(auth, email, password);
+        loginMessage.textContent = "Checking admin permission...";
+    } catch (error) {
+        loginMessage.textContent = "Login failed: " + error.message;
     }
-};
+});
 
-// AUTHENTICATION CHECK
+// AUTHENTICATION AND ADMIN VERIFICATION
 onAuthStateChanged(auth, async (user) => {
-
     currentUser = user;
     isAdmin = false;
 
-    if(user) {
+    if (!user) {
+        loginArea.classList.remove("hidden");
+        adminArea.classList.add("hidden");
+        authStatus.textContent = "Guest";
+        loginMessage.textContent = "";
+        await loadStudents();
+        return;
+    }
 
-        try {
+    try {
+        const adminRef = doc(db, "admins", user.uid);
+        const adminSnap = await getDoc(adminRef);
 
-            const adminRef = doc(db, "admins", user.uid);
-            const adminSnap = await getDoc(adminRef);
+        if (adminSnap.exists() &&
+            adminSnap.data().role === "admin") {
 
-            if(adminSnap.exists() &&
-               adminSnap.data().role === "admin") {
+            isAdmin = true;
+            loginArea.classList.add("hidden");
+            adminArea.classList.remove("hidden");
+            authStatus.textContent = "Administrator";
+            loginMessage.textContent = "Admin access verified.";
 
-                isAdmin = true;
-                console.log("Admin Verified");
+        } else {
+            loginMessage.textContent =
+                "This account does not have admin permission.";
 
-            } else {
-
-                console.log("Normal User");
-
-            }
-
-        } catch(error) {
-
-            console.error("Admin Check Error:", error);
-
+            await signOut(auth);
+            return;
         }
-
-    }
-
-    await loadStudents();
-
-});
-
-// ADMIN LOGOUT
-window.adminLogout = async function() {
-
-    try {
-
-        await signOut(auth);
-        alert("Logged Out Successfully!");
-
-    } catch(error) {
-
-        alert(error.message);
-
-    }
-
-};
-
-// ADD STUDENT
-window.addStudent = async function(name, studentId, room, phone) {
-
-    if(!currentUser || !isAdmin) {
-
-        alert("Only Admin Can Add Students!");
-        return;
-
-    }
-
-    if(!name || !studentId || !room) {
-
-        alert("Please Fill Required Information!");
-        return;
-
-    }
-
-    try {
-
-        await addDoc(collection(db, "students"), {
-
-            name: name,
-            studentId: studentId,
-            room: Number(room),
-            phone: phone || "",
-            createdAt: new Date().toISOString()
-
-        });
-
-        alert("Student Added Successfully!");
 
         await loadStudents();
 
-    } catch(error) {
+    } catch (error) {
+        loginMessage.textContent =
+            "Permission check failed: " + error.message;
+    }
+});
 
-        alert("Error: " + error.message);
+// ADMIN LOGOUT
+document.getElementById("logoutButton").addEventListener("click", async () => {
+    try {
+        await signOut(auth);
+        alert("Logged out successfully.");
+    } catch (error) {
+        alert(error.message);
+    }
+});
 
+// ADD STUDENT
+studentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!currentUser || !isAdmin) {
+        alert("Only administrators can add students.");
+        return;
     }
 
-};
+    const name = document.getElementById("studentName").value.trim();
+    const studentId = document.getElementById("studentId").value.trim();
+    const room = Number(document.getElementById("studentRoom").value);
+    const phone = document.getElementById("studentPhone").value.trim();
 
-// LOAD STUDENTS
-window.loadStudents = async function() {
+    if (!name || !studentId || room < 1 || room > 16) {
+        alert("Please enter valid student information.");
+        return;
+    }
+
+    if (students.some(student =>
+        String(student.studentId).toLowerCase() === studentId.toLowerCase()
+    )) {
+        alert("This Student ID already exists.");
+        return;
+    }
 
     try {
-
-        const snapshot = await getDocs(
-            collection(db, "students")
-        );
-
-        students = [];
-
-        snapshot.forEach((item) => {
-
-            students.push({
-
-                id: item.id,
-                ...item.data()
-
-            });
-
+        await addDoc(collection(db, "students"), {
+            name,
+            studentId,
+            room,
+            phone,
+            createdAt: serverTimestamp()
         });
 
-        displayStudents(students);
+        alert("Student added successfully!");
+        studentForm.reset();
+        await loadStudents();
 
-    } catch(error) {
-
-        console.error("Loading Error:", error);
-
+    } catch (error) {
+        alert("Could not add student: " + error.message);
     }
+});
 
-};
+// LOAD STUDENTS FROM FIRESTORE
+async function loadStudents() {
+    try {
+        const snapshot = await getDocs(collection(db, "students"));
+
+        students = snapshot.docs.map(item => ({
+            id: item.id,
+            ...item.data()
+        }));
+
+        document.getElementById("totalStudents").textContent =
+            students.length;
+
+        updateRoomCounts();
+        renderStudents(students);
+
+    } catch (error) {
+        studentList.innerHTML =
+            '<p class="empty">Could not load student information. Check Firestore permissions.</p>';
+
+        console.error("Student loading error:", error);
+    }
+}
+
+// UPDATE ROOM COUNTS
+function updateRoomCounts() {
+    for (let i = 1; i <= 16; i++) {
+        const count = students.filter(
+            student => Number(student.room) === i
+        ).length;
+
+        document.getElementById(`roomCount${i}`).textContent =
+            `${count} Students`;
+    }
+}
 
 // DISPLAY STUDENTS
-window.displayStudents = function(data) {
-
-    console.log("Students:", data);
-
-    // Student UI will be connected in the next step.
-
-};
-
-// ROOM DETAILS
-window.openRoom = function(roomNumber) {
-
-    const roomStudents = students.filter(
-        student => Number(student.room) === Number(roomNumber)
-    );
-
-    console.log("Room:", roomNumber);
-    console.log("Students:", roomStudents);
-
-    alert(
-        "Room " + roomNumber +
-        "\nTotal Students: " + roomStudents.length
-    );
-
-};
-
-// SEARCH STUDENT
-window.searchStudent = function() {
-
-    const input = document.getElementById("searchInput");
-
-    if(!input) return;
-
-    const value = input.value.toLowerCase().trim();
-
-    if(!value) {
-
-        alert("Enter Student Name or ID!");
+function renderStudents(data) {
+    if (data.length === 0) {
+        studentList.innerHTML =
+            '<p class="empty">No students found.</p>';
         return;
+    }
 
+    studentList.innerHTML = data.map(student => `
+        <div class="student-card">
+            <h4>
+                <i class="fa-solid fa-user"></i>
+                ${escapeHTML(student.name)}
+            </h4>
+            <p>
+                Student ID: ${escapeHTML(student.studentId)}<br>
+                Room: ${escapeHTML(student.room)}<br>
+                Phone: ${escapeHTML(student.phone || "Not provided")}
+            </p>
+        </div>
+    `).join("");
+}
+
+// SHOW ROOM STUDENTS
+function showRoom(roomNumber) {
+    selectedRoom = roomNumber;
+
+    document.querySelectorAll(".room").forEach(room => {
+        room.classList.toggle(
+            "selected",
+            Number(room.dataset.room) === roomNumber
+        );
+    });
+
+    const result = students.filter(
+        student => Number(student.room) === roomNumber
+    );
+
+    studentHeading.textContent = `Room ${roomNumber} Students`;
+    searchInput.value = "";
+    renderStudents(result);
+
+    document.getElementById("studentList").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+// SEARCH STUDENTS
+function searchStudents() {
+    const value = searchInput.value.trim().toLowerCase();
+
+    selectedRoom = null;
+
+    document.querySelectorAll(".room").forEach(room => {
+        room.classList.remove("selected");
+    });
+
+    if (!value) {
+        studentHeading.textContent = "All Students";
+        renderStudents(students);
+        return;
     }
 
     const result = students.filter(student =>
-
-        (student.name || "").toLowerCase().includes(value) ||
-
-        (student.studentId || "").toLowerCase().includes(value)
-
+        String(student.name || "").toLowerCase().includes(value) ||
+        String(student.studentId || "").toLowerCase().includes(value) ||
+        String(student.room || "").includes(value)
     );
 
-    if(result.length === 0) {
+    studentHeading.textContent = "Search Results";
+    renderStudents(result);
+}
 
-        alert("No Student Found!");
+document.getElementById("searchButton").addEventListener(
+    "click",
+    searchStudents
+);
 
-    } else {
-
-        console.log("Search Results:", result);
-
-        alert(
-            result.map(student =>
-                student.name + " - Room " + student.room
-            ).join("\n")
-        );
-
+searchInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        searchStudents();
     }
-
-};
-
+});
