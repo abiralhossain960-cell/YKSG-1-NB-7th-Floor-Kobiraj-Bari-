@@ -3,9 +3,9 @@ import { auth, db } from "./firebase.js";
 
 import {
     signInWithEmailAndPassword,
-    createUserWithEmailAndPassword,
     signOut,
-    onAuthStateChanged
+    onAuthStateChanged,
+    sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
@@ -20,13 +20,16 @@ import {
     serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// ======================================
-// CONFIGURATION
-// ======================================
+// =====================================
+// BASIC CONFIGURATION
+// =====================================
 
-const ROOM_NUMBERS = Array.from({ length: 16 }, (_, i) =>
-    String(701 + i)
+const ROOMS = Array.from(
+    { length: 16 },
+    (_, i) => String(701 + i)
 );
+
+const MAX_STUDENTS_PER_ROOM = 4;
 
 let currentUser = null;
 let currentRole = null;
@@ -36,41 +39,19 @@ let students = [];
 let roomNames = {};
 let roomDescriptions = {};
 
-let registrationInProgress = false;
-
 const $ = (id) => document.getElementById(id);
 
-// ======================================
-// HTML ELEMENTS
-// ======================================
+// =====================================
+// HELPER FUNCTIONS
+// =====================================
 
-const loginArea = $("loginArea");
-const adminArea = $("adminArea");
-const loginForm = $("loginForm");
-const loginMessage = $("loginMessage");
+function showMessage(id, message, success = false) {
+    const element = $(id);
 
-const studentForm = $("studentForm");
-const studentList = $("studentList");
-const studentHeading = $("studentHeading");
-const searchInput = $("searchInput");
-
-const studentAuthArea = $("studentAuthArea");
-const studentArea = $("studentArea");
-const studentLoginForm = $("studentLoginForm");
-const studentRegisterForm = $("studentRegisterForm");
-const studentProfileForm = $("studentProfileForm");
-
-const studentAuthMessage = $("studentAuthMessage");
-
-// ======================================
-// HELPERS
-// ======================================
-
-function showMessage(element, message, success = false) {
     if (!element) return;
 
     element.textContent = message;
-    element.style.color = success ? "#22c55e" : "#e8b95b";
+    element.style.color = success ? "#22c55e" : "var(--gold)";
 }
 
 function escapeHTML(value = "") {
@@ -83,16 +64,40 @@ function escapeHTML(value = "") {
     })[char]);
 }
 
+function safeUrl(value = "") {
+    try {
+        const url = new URL(value);
+
+        if (url.protocol === "https:" || url.protocol === "http:") {
+            return url.href;
+        }
+
+        return "";
+    } catch {
+        return "";
+    }
+}
+
+function setHidden(id, hidden) {
+    const element = $(id);
+
+    if (element) {
+        element.classList.toggle("hidden", hidden);
+    }
+}
+
 function normalizeRoom(room) {
-    return String(room ?? "");
+    return String(room || "").trim();
 }
 
 function getRoomDisplay(room) {
     const number = normalizeRoom(room);
-    return roomNames[number] || `Room ${number}`;
+    const name = roomNames[number];
+
+    return name ? `${name} (${number})` : `Room ${number}`;
 }
 
-function isMainAdmin() {
+function isAdmin() {
     return currentRole === "admin";
 }
 
@@ -101,53 +106,27 @@ function isSubAdmin() {
 }
 
 function canManageRoom(room) {
-    return isMainAdmin() ||
-        (isSubAdmin() && normalizeRoom(room) === managedRoom);
+    const number = normalizeRoom(room);
+
+    return isAdmin() ||
+        (isSubAdmin() && number === managedRoom);
 }
 
-function setHidden(element, hidden) {
-    if (element) {
-        element.classList.toggle("hidden", hidden);
-    }
-}
-
-function setSelectOptions(select, includeDefault = false) {
-    if (!select) return;
-
-    const previousValue = select.value;
-
-    select.innerHTML = includeDefault
-        ? '<option value="">Select room</option>'
-        : "";
-
-    ROOM_NUMBERS.forEach((room) => {
-        const option = document.createElement("option");
-        option.value = room;
-        option.textContent = `${room} - ${getRoomDisplay(room)}`;
-        select.appendChild(option);
-    });
-
-    if (ROOM_NUMBERS.includes(previousValue)) {
-        select.value = previousValue;
-    }
-}
-
-// ======================================
-// CREATE MISSING ROOM DOCUMENTS
-// MAIN ADMIN ONLY
-// ======================================
+// =====================================
+// ROOM INITIALIZATION
+// =====================================
 
 async function initializeRooms() {
-    if (!isMainAdmin()) return;
+    if (!isAdmin()) return;
 
-    for (const room of ROOM_NUMBERS) {
+    for (const room of ROOMS) {
         const roomRef = doc(db, "rooms", room);
         const roomSnap = await getDoc(roomRef);
 
         if (!roomSnap.exists()) {
             await setDoc(roomRef, {
                 number: room,
-                name: `Room ${room}`,
+                name: "",
                 description: "",
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp()
@@ -156,47 +135,98 @@ async function initializeRooms() {
     }
 }
 
-// ======================================
-// ROOM DIRECTORY
-// ======================================
+// =====================================
+// LOAD ROOMS
+// =====================================
 
 async function loadRooms() {
-    try {
-        const snapshot = await getDocs(collection(db, "rooms"));
+    const snapshot = await getDocs(collection(db, "rooms"));
 
-        roomNames = {};
-        roomDescriptions = {};
+    roomNames = {};
+    roomDescriptions = {};
 
-        snapshot.forEach((item) => {
-            const data = item.data();
+    snapshot.forEach((document) => {
+        const data = document.data();
+        const room = document.id;
 
-            roomNames[item.id] = data.name || `Room ${item.id}`;
-            roomDescriptions[item.id] = data.description || "";
+        roomNames[room] = data.name || "";
+        roomDescriptions[room] = data.description || "";
+    });
+
+    populateRoomSelects();
+    renderRooms();
+}
+
+function populateRoomSelects() {
+    const managedSelect = $("managedRoomSelect");
+    const studentSelect = $("studentRoom");
+
+    if (managedSelect) {
+        managedSelect.innerHTML = "";
+
+        ROOMS.forEach((room) => {
+            if (isSubAdmin() && room !== managedRoom) return;
+
+            const option = document.createElement("option");
+            option.value = room;
+            option.textContent = getRoomDisplay(room);
+
+            managedSelect.appendChild(option);
         });
 
-        renderRooms();
+        if (isSubAdmin()) {
+            managedSelect.value = managedRoom;
+            managedSelect.disabled = true;
+        } else {
+            managedSelect.disabled = false;
+        }
+    }
 
-        setSelectOptions($("managedRoomSelect"), true);
-        setSelectOptions($("studentRoom"), true);
+    if (studentSelect) {
+        studentSelect.innerHTML = "";
 
-    } catch (error) {
-        console.error("Room loading error:", error);
-        renderRooms();
+        ROOMS.forEach((room) => {
+            if (isSubAdmin() && room !== managedRoom) return;
+
+            const option = document.createElement("option");
+            option.value = room;
+            option.textContent = getRoomDisplay(room);
+
+            studentSelect.appendChild(option);
+        });
+
+        if (isSubAdmin()) {
+            studentSelect.value = managedRoom;
+            studentSelect.disabled = true;
+        } else {
+            studentSelect.disabled = false;
+        }
+    }
+
+    if (isSubAdmin()) {
+        loadSelectedRoomDetails();
+    } else if (managedSelect && managedSelect.options.length) {
+        managedSelect.value = managedSelect.options[0].value;
+        loadSelectedRoomDetails();
     }
 }
 
+// =====================================
+// RENDER ROOM CARDS
+// =====================================
+
 function renderRooms() {
     const container = $("rooms");
+
     if (!container) return;
 
-    container.innerHTML = ROOM_NUMBERS.map((room) => {
-        const name = getRoomDisplay(room);
+    container.innerHTML = ROOMS.map((room) => {
+        const count = students.filter(
+            (student) => normalizeRoom(student.room) === room
+        ).length;
 
-        const roomStudents = students.filter(
-            student => normalizeRoom(student.room) === room
-        );
-
-        const description = roomDescriptions[room] || "";
+        const roomName = roomNames[room];
+        const description = roomDescriptions[room];
 
         return `
             <div class="room-card" data-room="${room}">
@@ -204,17 +234,20 @@ function renderRooms() {
                     <i class="fa-solid fa-door-open"></i>
                 </div>
 
-                <h3>${escapeHTML(name)}</h3>
+                <h3>${escapeHTML(roomName || `Room ${room}`)}</h3>
 
-                <p>Room Number: ${room}</p>
+                <p>
+                    ${escapeHTML(description || `Room Number: ${room}`)}
+                </p>
 
-                <p>${roomStudents.length} registered student(s)</p>
+                <p>
+                    <i class="fa-solid fa-users"></i>
+                    ${count}/${MAX_STUDENTS_PER_ROOM} Residents
+                </p>
 
-                ${description
-                    ? `<p>${escapeHTML(description)}</p>`
-                    : ""}
-
-                <span class="room-status">View Students</span>
+                <span class="room-status">
+                    ${count >= MAX_STUDENTS_PER_ROOM ? "FULL" : "AVAILABLE"}
+                </span>
             </div>
         `;
     }).join("");
@@ -223,51 +256,51 @@ function renderRooms() {
         card.addEventListener("click", () => {
             const room = card.dataset.room;
 
-            if (searchInput) {
-                searchInput.value = room;
-                renderPublicStudents(room);
-            }
+            $("searchInput").value = room;
+            $("studentHeading").textContent = getRoomDisplay(room);
 
-            $("search")?.scrollIntoView({ behavior: "smooth" });
+            renderPublicStudents(room);
+
+            $("search").scrollIntoView({
+                behavior: "smooth"
+            });
         });
     });
+
+    $("totalRooms").textContent = ROOMS.length;
+    $("totalStudents").textContent = students.length;
 }
 
-// ======================================
-// PUBLIC STUDENT DIRECTORY
-// ======================================
+// =====================================
+// LOAD STUDENTS
+// =====================================
 
 async function loadStudents() {
-    try {
-        const snapshot = await getDocs(collection(db, "students"));
+    const snapshot = await getDocs(collection(db, "students"));
 
-        students = snapshot.docs.map((item) => ({
-            id: item.id,
-            ...item.data()
-        }));
+    students = snapshot.docs.map((document) => ({
+        id: document.id,
+        ...document.data()
+    }));
 
-        renderPublicStudents();
-        renderRooms();
+    renderPublicStudents();
+    renderManagerStudents();
+    renderRooms();
 
-        if (isMainAdmin() || isSubAdmin()) {
-            renderManagerStudents();
-        }
-
-        if ($("totalStudents")) {
-            $("totalStudents").textContent = students.length;
-        }
-
-    } catch (error) {
-        console.error("Student loading error:", error);
-    }
+    $("totalStudents").textContent = students.length;
 }
 
-function renderPublicStudents(searchTerm = "") {
-    if (!studentList) return;
+// =====================================
+// PUBLIC STUDENT DIRECTORY
+// =====================================
 
-    const term = String(searchTerm || searchInput?.value || "")
-        .trim()
-        .toLowerCase();
+function renderPublicStudents(roomFilter = "") {
+    const container = $("studentList");
+
+    if (!container) return;
+
+    const search = roomFilter ||
+        ($("searchInput")?.value || "").trim().toLowerCase();
 
     const filtered = students.filter((student) => {
         const searchable = [
@@ -278,923 +311,670 @@ function renderPublicStudents(searchTerm = "") {
             getRoomDisplay(student.room)
         ].join(" ").toLowerCase();
 
-        return searchable.includes(term);
+        return searchable.includes(search);
     });
 
-    if (studentHeading) {
-        studentHeading.textContent = term
-            ? `Search Results (${filtered.length})`
-            : "Student Directory";
-    }
-
-    if (filtered.length === 0) {
-        studentList.innerHTML =
-            '<p class="account-note">No student found.</p>';
+    if (!filtered.length) {
+        container.innerHTML = `
+            <p class="account-note">
+                No student information found.
+            </p>
+        `;
         return;
     }
 
-    studentList.innerHTML = filtered.map((student) => `
-        <div class="student-card">
-            <h4>${escapeHTML(student.name || "Unknown Student")}</h4>
+    container.innerHTML = filtered.map((student) => {
+        const phone = escapeHTML(student.phone || "");
+        const whatsapp = escapeHTML(student.whatsapp || "");
+        const facebook = safeUrl(student.facebook || "");
 
-            <p><strong>Student ID:</strong>
-                ${escapeHTML(student.studentId || "N/A")}
-            </p>
+        return `
+            <div class="student-card">
+                <h4>${escapeHTML(student.name || "Unknown")}</h4>
 
-            <p><strong>Department:</strong>
-                ${escapeHTML(student.department || "N/A")}
-            </p>
+                <p>
+                    <strong>Student ID:</strong>
+                    ${escapeHTML(student.studentId || "N/A")}
+                </p>
 
-            <p><strong>Room:</strong>
-                ${escapeHTML(getRoomDisplay(student.room))}
-                (${escapeHTML(student.room || "N/A")})
-            </p>
+                <p>
+                    <strong>Department:</strong>
+                    ${escapeHTML(student.department || "N/A")}
+                </p>
 
-            <p><strong>Phone:</strong>
-                ${student.phone
-                    ? `<a href="tel:${escapeHTML(student.phone)}">${escapeHTML(student.phone)}</a>`
-                    : "N/A"}
-            </p>
+                <p>
+                    <strong>Room:</strong>
+                    ${escapeHTML(getRoomDisplay(student.room))}
+                </p>
 
-            <p><strong>WhatsApp:</strong>
-                ${student.whatsapp
-                    ? `<a href="https://wa.me/${escapeHTML(student.whatsapp.replace(/[^0-9]/g, ""))}" target="_blank" rel="noopener">Message on WhatsApp</a>`
-                    : "N/A"}
-            </p>
+                ${phone ? `
+                    <p>
+                        <strong>Phone:</strong>
+                        <a href="tel:${phone}">${phone}</a>
+                    </p>
+                ` : ""}
 
-            <p><strong>Facebook:</strong>
-                ${student.facebook
-                    ? `<a href="${escapeHTML(student.facebook)}" target="_blank" rel="noopener">Visit Profile</a>`
-                    : "N/A"}
-            </p>
-        </div>
-    `).join("");
+                ${whatsapp ? `
+                    <p>
+                        <strong>WhatsApp:</strong>
+                        <a href="https://wa.me/${whatsapp.replace(/\D/g, "")}"
+                           target="_blank" rel="noopener noreferrer">
+                            ${whatsapp}
+                        </a>
+                    </p>
+                ` : ""}
+
+                ${facebook ? `
+                    <p>
+                        <strong>Facebook:</strong>
+                        <a href="${escapeHTML(facebook)}"
+                           target="_blank" rel="noopener noreferrer">
+                            View Profile
+                        </a>
+                    </p>
+                ` : ""}
+            </div>
+        `;
+    }).join("");
 }
 
-// ======================================
+// =====================================
 // ROLE CHECK
-// ======================================
+// =====================================
 
 async function checkUserRole(user) {
-    const adminSnap = await getDoc(doc(db, "admins", user.uid));
+    const adminRef = doc(db, "admins", user.uid);
+    const adminSnap = await getDoc(adminRef);
 
-    if (
-        adminSnap.exists() &&
-        adminSnap.data().role === "admin"
-    ) {
+    if (adminSnap.exists() &&
+        adminSnap.data().role === "admin") {
+
         currentRole = "admin";
         managedRoom = null;
+
         return true;
     }
 
-    const subAdminSnap = await getDoc(
-        doc(db, "roomManagers", user.uid)
-    );
+    const managerRef = doc(db, "roomManagers", user.uid);
+    const managerSnap = await getDoc(managerRef);
 
-    if (!subAdminSnap.exists()) return false;
+    if (managerSnap.exists()) {
+        const data = managerSnap.data();
 
-    const data = subAdminSnap.data();
+        if (data.role === "subAdmin" &&
+            ROOMS.includes(normalizeRoom(data.room))) {
 
-    if (
-        data.role === "subAdmin" &&
-        ROOM_NUMBERS.includes(normalizeRoom(data.room))
-    ) {
-        currentRole = "subAdmin";
-        managedRoom = normalizeRoom(data.room);
-        return true;
+            currentRole = "subAdmin";
+            managedRoom = normalizeRoom(data.room);
+
+            return true;
+        }
     }
+
+    currentRole = null;
+    managedRoom = null;
 
     return false;
 }
 
-// ======================================
-// MANAGEMENT PANEL
-// ======================================
+// =====================================
+// MANAGEMENT DASHBOARD
+// =====================================
 
-async function showManagementPanel(user) {
-    setHidden(loginArea, true);
-    setHidden(adminArea, false);
-    setHidden(studentAuthArea, true);
-    setHidden(studentArea, true);
+async function showManagementPanel() {
+    setHidden("loginArea", true);
+    setHidden("adminArea", false);
 
-    if (isMainAdmin()) {
+    if (isAdmin()) {
         $("authStatus").textContent = "Main Admin Dashboard";
-
         $("adminStatus").textContent =
-            `Main Admin: ${user.email}`;
-
-        $("managedRoomSelect").disabled = false;
-        $("studentRoom").disabled = false;
-
-        setHidden(
-            $("pendingApplications")?.parentElement,
-            false
-        );
-
-        await initializeRooms();
-
+            "You have full control over all 16 rooms.";
     } else {
         $("authStatus").textContent =
-            `Room ${managedRoom} Sub-Admin`;
+            `Room ${managedRoom} Sub-Admin Dashboard`;
 
         $("adminStatus").textContent =
-            `Sub-Admin | Room ${managedRoom} | ${user.email}`;
+            `You can manage only ${getRoomDisplay(managedRoom)}.`;
+    }
 
-        $("managedRoomSelect").value = managedRoom;
-        $("managedRoomSelect").disabled = true;
-
-        $("studentRoom").value = managedRoom;
-        $("studentRoom").disabled = true;
-
-        setHidden(
-            $("pendingApplications")?.parentElement,
-            true
-        );
+    if (isAdmin()) {
+        await initializeRooms();
     }
 
     await loadRooms();
     await loadStudents();
-
-    // FIX: LOAD PENDING APPLICATIONS FOR MAIN ADMIN
-    if (isMainAdmin()) {
-        await loadPendingApplications();
-    }
-
-    if (isSubAdmin()) {
-        $("managedRoomSelect").value = managedRoom;
-        $("studentRoom").value = managedRoom;
-    }
-
-    renderManagerStudents();
 }
 
-// ======================================
-// MANAGEMENT LOGIN
-// ======================================
+// =====================================
+// LOGIN
+// =====================================
 
-loginForm?.addEventListener("submit", async (event) => {
+$("loginForm").addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    showMessage(loginMessage, "Logging in...");
+    const email = $("adminEmail").value.trim();
+    const password = $("adminPassword").value;
+
+    showMessage("loginMessage", "Logging in...");
 
     try {
-        await signInWithEmailAndPassword(
-            auth,
-            $("adminEmail").value.trim(),
-            $("adminPassword").value
-        );
-
-    } catch (error) {
-        console.error(error);
-
-        showMessage(
-            loginMessage,
-            "Login failed: " + error.message
-        );
-    }
-});
-
-// ======================================
-// LOGOUT
-// ======================================
-
-async function logoutUser() {
-    try {
-        await signOut(auth);
-
-        currentUser = null;
-        currentRole = null;
-        managedRoom = null;
-
-        setHidden(adminArea, true);
-        setHidden(studentArea, true);
-        setHidden(studentAuthArea, false);
-        setHidden(loginArea, false);
-
-    } catch (error) {
-        console.error("Logout error:", error);
-    }
-}
-
-$("logoutButton")?.addEventListener("click", logoutUser);
-$("studentLogoutButton")?.addEventListener("click", logoutUser);
-
-// ======================================
-// STUDENT REGISTRATION
-// ======================================
-
-studentRegisterForm?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const name = $("registerName").value.trim();
-    const studentId = $("registerStudentId").value.trim();
-    const department = $("registerDepartment").value.trim();
-    const email = $("registerEmail").value.trim();
-    const phone = $("registerPhone").value.trim();
-    const whatsapp = $("registerWhatsapp").value.trim();
-    const facebook = $("registerFacebook").value.trim();
-    const password = $("registerPassword").value;
-
-    if (!name || !studentId || !department || !email || !password) {
-        showMessage(
-            studentAuthMessage,
-            "Please fill in all required fields."
-        );
-        return;
-    }
-
-    registrationInProgress = true;
-
-    showMessage(
-        studentAuthMessage,
-        "Submitting registration..."
-    );
-
-    let createdUser = null;
-
-    try {
-        const credential = await createUserWithEmailAndPassword(
+        const credential = await signInWithEmailAndPassword(
             auth,
             email,
             password
         );
 
-        createdUser = credential.user;
+        const valid = await checkUserRole(credential.user);
 
-        await setDoc(doc(db, "applications", createdUser.uid), {
-            uid: createdUser.uid,
-            name,
-            studentId,
-            department,
-            email,
-            phone,
-            whatsapp,
-            facebook,
-            status: "pending",
-            createdAt: serverTimestamp()
-        });
+        if (!valid) {
+            await signOut(auth);
 
-        await signOut(auth);
-
-        studentRegisterForm.reset();
-
-        showMessage(
-            studentAuthMessage,
-            "Registration submitted. Please wait for Admin approval.",
-            true
-        );
-
-    } catch (error) {
-        console.error("Registration error:", error);
-
-        if (createdUser) {
-            try {
-                await signOut(auth);
-            } catch (logoutError) {
-                console.error(logoutError);
-            }
-        }
-
-        showMessage(
-            studentAuthMessage,
-            "Registration failed: " + error.message
-        );
-
-    } finally {
-        registrationInProgress = false;
-    }
-});
-
-// ======================================
-// STUDENT LOGIN
-// ======================================
-
-studentLoginForm?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    showMessage(studentAuthMessage, "Checking account...");
-
-    try {
-        await signInWithEmailAndPassword(
-            auth,
-            $("studentLoginEmail").value.trim(),
-            $("studentLoginPassword").value
-        );
-
-    } catch (error) {
-        console.error(error);
-
-        showMessage(
-            studentAuthMessage,
-            "Login failed: " + error.message
-        );
-    }
-});
-
-// ======================================
-// STUDENT PROFILE
-// ======================================
-
-async function showStudentProfile(user) {
-    const studentRef = doc(db, "students", user.uid);
-    const studentSnap = await getDoc(studentRef);
-
-    if (!studentSnap.exists()) {
-        const applicationSnap = await getDoc(
-            doc(db, "applications", user.uid)
-        );
-
-        if (applicationSnap.exists()) {
-            const application = applicationSnap.data();
-
-            if (application.status === "pending") {
-                showMessage(
-                    studentAuthMessage,
-                    "Your registration is waiting for Admin approval."
-                );
-            } else if (application.status === "rejected") {
-                showMessage(
-                    studentAuthMessage,
-                    "Your registration was not approved. Please contact Admin."
-                );
-            } else {
-                showMessage(
-                    studentAuthMessage,
-                    "Your student account is not active yet."
-                );
-            }
-        } else {
             showMessage(
-                studentAuthMessage,
-                "No approved student profile found."
+                "loginMessage",
+                "Access denied. You are not an authorized Admin or Sub-Admin."
             );
+
+            return;
         }
 
-        await signOut(auth);
-        return;
-    }
+        showMessage("loginMessage", "Login successful.", true);
 
-    const data = studentSnap.data();
-
-    setHidden(studentAuthArea, true);
-    setHidden(studentArea, false);
-    setHidden(adminArea, true);
-    setHidden(loginArea, true);
-
-    $("profileName").value = data.name || "";
-    $("profileStudentId").value = data.studentId || "";
-    $("profileDepartment").value = data.department || "";
-
-    $("profileRoom").value = data.room
-        ? `${getRoomDisplay(data.room)} (${data.room})`
-        : "Not assigned";
-
-    $("profilePhone").value = data.phone || "";
-    $("profileWhatsapp").value = data.whatsapp || "";
-    $("profileFacebook").value = data.facebook || "";
-
-    $("studentApprovalStatus").textContent =
-        `Approved Student Account | ${user.email}`;
-}
-
-studentProfileForm?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    if (!currentUser) return;
-
-    try {
-        await updateDoc(doc(db, "students", currentUser.uid), {
-            name: $("profileName").value.trim(),
-            department: $("profileDepartment").value.trim(),
-            phone: $("profilePhone").value.trim(),
-            whatsapp: $("profileWhatsapp").value.trim(),
-            facebook: $("profileFacebook").value.trim(),
-            updatedAt: serverTimestamp()
-        });
-
-        showMessage(
-            $("profileMessage"),
-            "Profile updated successfully.",
-            true
-        );
-
-        await loadStudents();
+        await showManagementPanel();
 
     } catch (error) {
         console.error(error);
 
         showMessage(
-            $("profileMessage"),
-            "Profile update failed: " + error.message
+            "loginMessage",
+            getFriendlyError(error)
         );
     }
 });
 
-// ======================================
-// ADD STUDENT
-// ======================================
+// =====================================
+// FORGOT PASSWORD
+// =====================================
 
-studentForm?.addEventListener("submit", async (event) => {
-    event.preventDefault();
+$("forgotPasswordButton").addEventListener("click", async () => {
+    const email = $("adminEmail").value.trim();
 
-    if (!currentUser || (!isMainAdmin() && !isSubAdmin())) return;
-
-    const room = normalizeRoom($("studentRoom").value);
-
-    if (!ROOM_NUMBERS.includes(room) || !canManageRoom(room)) {
+    if (!email) {
         showMessage(
-            $("studentFormMessage"),
-            "You are not allowed to add students to this room."
+            "loginMessage",
+            "Please enter your registered email address first."
         );
+
+        $("adminEmail").focus();
         return;
     }
 
-    const studentData = {
-        name: $("studentName").value.trim(),
-        studentId: $("studentId").value.trim(),
-        department: $("studentDepartment").value.trim(),
-        room,
-        phone: $("studentPhone").value.trim(),
-        whatsapp: $("studentWhatsapp").value.trim(),
-        facebook: $("studentFacebook").value.trim(),
-        ownerUid: null,
-        approved: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
+    try {
+        await sendPasswordResetEmail(auth, email);
+
+        showMessage(
+            "loginMessage",
+            "Password reset email sent. Please check your inbox.",
+            true
+        );
+
+    } catch (error) {
+        console.error(error);
+
+        showMessage(
+            "loginMessage",
+            getFriendlyError(error)
+        );
+    }
+});
+
+// =====================================
+// FRIENDLY FIREBASE ERRORS
+// =====================================
+
+function getFriendlyError(error) {
+    const code = error?.code || "";
+
+    const messages = {
+        "auth/invalid-email": "Invalid email address.",
+        "auth/user-not-found": "No account found with this email.",
+        "auth/wrong-password": "Incorrect password.",
+        "auth/invalid-credential": "Incorrect email or password.",
+        "auth/too-many-requests": "Too many attempts. Please try later.",
+        "auth/network-request-failed": "Network error. Check your internet.",
+        "auth/missing-email": "Please enter your email address.",
+        "auth/invalid-password": "Invalid password.",
+        "permission-denied": "Permission denied. Check Firestore Rules.",
+        "unavailable": "Service unavailable. Please try again."
     };
 
+    return messages[code] ||
+        error?.message ||
+        "Something went wrong. Please try again.";
+}
+
+// =====================================
+// LOGOUT
+// =====================================
+
+$("logoutButton").addEventListener("click", async () => {
     try {
-        await addDoc(collection(db, "students"), studentData);
+        await signOut(auth);
+    } catch (error) {
+        console.error(error);
+        alert(getFriendlyError(error));
+    }
+});
 
-        studentForm.reset();
+// =====================================
+// AUTH STATE
+// =====================================
 
-        if (isSubAdmin()) {
-            $("studentRoom").value = managedRoom;
+onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+
+    if (!user) {
+        currentRole = null;
+        managedRoom = null;
+
+        setHidden("loginArea", false);
+        setHidden("adminArea", true);
+
+        return;
+    }
+
+    try {
+        const valid = await checkUserRole(user);
+
+        if (!valid) {
+            await signOut(auth);
+            showMessage(
+                "loginMessage",
+                "This account has no management permission."
+            );
+            return;
         }
 
-        showMessage(
-            $("studentFormMessage"),
-            "Student added successfully.",
-            true
-        );
-
-        await loadStudents();
+        await showManagementPanel();
 
     } catch (error) {
         console.error(error);
 
         showMessage(
-            $("studentFormMessage"),
-            "Could not add student: " + error.message
+            "loginMessage",
+            getFriendlyError(error)
         );
     }
 });
 
-// ======================================
-// PENDING APPLICATIONS
-// ======================================
+// =====================================
+// LOAD SELECTED ROOM DETAILS
+// =====================================
 
-async function loadPendingApplications() {
-    const container = $("pendingApplications");
+$("managedRoomSelect").addEventListener("change", () => {
+    loadSelectedRoomDetails();
+});
 
-    if (!container || !isMainAdmin()) return;
+function loadSelectedRoomDetails() {
+    const room = isSubAdmin()
+        ? managedRoom
+        : normalizeRoom($("managedRoomSelect").value);
 
-    container.innerHTML =
-        '<p class="account-note">Loading applications...</p>';
+    if (!room) return;
 
-    try {
-        const snapshot = await getDocs(
-            collection(db, "applications")
-        );
-
-        const applications = snapshot.docs
-            .map(item => ({
-                id: item.id,
-                ...item.data()
-            }))
-            .filter(item => item.status === "pending");
-
-        if (applications.length === 0) {
-            container.innerHTML =
-                '<p class="account-note">No pending applications.</p>';
-            return;
-        }
-
-        container.innerHTML = applications.map(app => `
-            <div class="student-card">
-                <h4>${escapeHTML(app.name || "Unknown Student")}</h4>
-
-                <p>Student ID: ${escapeHTML(app.studentId || "N/A")}</p>
-                <p>Department: ${escapeHTML(app.department || "N/A")}</p>
-                <p>Email: ${escapeHTML(app.email || "N/A")}</p>
-                <p>Phone: ${escapeHTML(app.phone || "N/A")}</p>
-
-                <div class="student-actions">
-                    <select id="approveRoom-${escapeHTML(app.id)}">
-                        <option value="">Assign Room</option>
-                        ${ROOM_NUMBERS.map(room => `
-                            <option value="${room}">${room}</option>
-                        `).join("")}
-                    </select>
-
-                    <button type="button"
-                        class="primary-btn"
-                        data-approve="${escapeHTML(app.id)}">
-                        Approve
-                    </button>
-
-                    <button type="button"
-                        class="danger-btn"
-                        data-reject="${escapeHTML(app.id)}">
-                        Reject
-                    </button>
-                </div>
-            </div>
-        `).join("");
-
-    } catch (error) {
-        console.error("Application loading error:", error);
-
-        container.innerHTML =
-            `<p class="account-note">Could not load applications: ${escapeHTML(error.message)}</p>`;
-    }
+    $("customRoomName").value = roomNames[room] || "";
+    $("roomDescription").value = roomDescriptions[room] || "";
 }
 
-// ======================================
-// APPROVE / REJECT APPLICATION
-// ======================================
+// =====================================
+// SAVE ROOM DETAILS
+// =====================================
 
-$("pendingApplications")?.addEventListener("click", async (event) => {
-    const button = event.target.closest("button");
-
-    if (!button || !isMainAdmin()) return;
-
-    const approveId = button.dataset.approve;
-    const rejectId = button.dataset.reject;
-
-    if (approveId) {
-        const room = normalizeRoom(
-            $(`approveRoom-${approveId}`)?.value
-        );
-
-        if (!ROOM_NUMBERS.includes(room)) {
-            alert("Please select a room first.");
-            return;
-        }
-
-        try {
-            button.disabled = true;
-            button.textContent = "Approving...";
-
-            const applicationRef = doc(db, "applications", approveId);
-            const applicationSnap = await getDoc(applicationRef);
-
-            if (!applicationSnap.exists()) {
-                alert("Application not found.");
-                await loadPendingApplications();
-                return;
-            }
-
-            const app = applicationSnap.data();
-
-            await setDoc(doc(db, "students", approveId), {
-                uid: approveId,
-                ownerUid: approveId,
-                name: app.name || "",
-                studentId: app.studentId || "",
-                department: app.department || "",
-                phone: app.phone || "",
-                whatsapp: app.whatsapp || "",
-                facebook: app.facebook || "",
-                room,
-                approved: true,
-                createdAt: app.createdAt || serverTimestamp(),
-                updatedAt: serverTimestamp()
-            });
-
-            await deleteDoc(applicationRef);
-
-            alert("Student approved and room assigned.");
-
-            await loadPendingApplications();
-            await loadStudents();
-
-        } catch (error) {
-            console.error("Approval error:", error);
-
-            alert("Approval failed: " + error.message);
-
-            await loadPendingApplications();
-        }
-    }
-
-    if (rejectId) {
-        if (!confirm("Are you sure you want to reject this application?")) {
-            return;
-        }
-
-        try {
-            button.disabled = true;
-            button.textContent = "Rejecting...";
-
-            await updateDoc(doc(db, "applications", rejectId), {
-                status: "rejected",
-                updatedAt: serverTimestamp()
-            });
-
-            alert("Application rejected.");
-
-            await loadPendingApplications();
-
-        } catch (error) {
-            console.error("Rejection error:", error);
-
-            alert("Rejection failed: " + error.message);
-
-            await loadPendingApplications();
-        }
-    }
-});
-
-// ======================================
-// MANAGE STUDENTS
-// ======================================
-
-function renderManagerStudents() {
-    const container = $("managerStudentList");
-    if (!container) return;
-
-    if (!isMainAdmin() && !isSubAdmin()) {
-        container.innerHTML =
-            '<p class="account-note">Login with an authorized account to manage students.</p>';
-        return;
-    }
-
-    const manageableStudents = students.filter(student =>
-        canManageRoom(student.room)
-    );
-
-    if (manageableStudents.length === 0) {
-        container.innerHTML =
-            '<p class="account-note">No students found in your permitted room.</p>';
-        return;
-    }
-
-    container.innerHTML = manageableStudents.map(student => `
-        <div class="student-card">
-            <h4>${escapeHTML(student.name || "Unknown Student")}</h4>
-
-            <p>ID: ${escapeHTML(student.studentId || "N/A")}</p>
-            <p>Department: ${escapeHTML(student.department || "N/A")}</p>
-            <p>Room: ${escapeHTML(student.room || "N/A")}</p>
-
-            <div class="student-actions">
-                <button type="button"
-                    class="secondary-btn"
-                    data-edit-student="${escapeHTML(student.id)}">
-                    Edit
-                </button>
-
-                <button type="button"
-                    class="danger-btn"
-                    data-delete-student="${escapeHTML(student.id)}">
-                    Delete
-                </button>
-            </div>
-        </div>
-    `).join("");
-}
-
-$("managerStudentList")?.addEventListener("click", async (event) => {
-    const button = event.target.closest("button");
-    if (!button) return;
-
-    const editId = button.dataset.editStudent;
-    const deleteId = button.dataset.deleteStudent;
-
-    if (!isMainAdmin() && !isSubAdmin()) return;
-
-    if (editId) {
-        const student = students.find(item => item.id === editId);
-
-        if (!student || !canManageRoom(student.room)) return;
-
-        const name = prompt("Student Name:", student.name || "");
-        if (name === null) return;
-
-        const department = prompt(
-            "Department:",
-            student.department || ""
-        );
-        if (department === null) return;
-
-        const phone = prompt("Phone Number:", student.phone || "");
-        if (phone === null) return;
-
-        const whatsapp = prompt(
-            "WhatsApp Number:",
-            student.whatsapp || ""
-        );
-        if (whatsapp === null) return;
-
-        const facebook = prompt(
-            "Facebook Profile Link:",
-            student.facebook || ""
-        );
-        if (facebook === null) return;
-
-        try {
-            await updateDoc(doc(db, "students", editId), {
-                name: name.trim(),
-                department: department.trim(),
-                phone: phone.trim(),
-                whatsapp: whatsapp.trim(),
-                facebook: facebook.trim(),
-                updatedAt: serverTimestamp()
-            });
-
-            alert("Student updated successfully.");
-
-            await loadStudents();
-
-        } catch (error) {
-            console.error(error);
-            alert("Update failed: " + error.message);
-        }
-    }
-
-    if (deleteId) {
-        const student = students.find(item => item.id === deleteId);
-
-        if (!student || !canManageRoom(student.room)) return;
-
-        if (!confirm(`Delete ${student.name} from Room ${student.room}?`)) {
-            return;
-        }
-
-        try {
-            await deleteDoc(doc(db, "students", deleteId));
-
-            alert("Student deleted successfully.");
-
-            await loadStudents();
-
-        } catch (error) {
-            console.error(error);
-            alert("Delete failed: " + error.message);
-        }
-    }
-});
-
-// ======================================
-// ROOM NAME AND DETAILS
-// ======================================
-
-$("roomNameForm")?.addEventListener("submit", async (event) => {
+$("roomNameForm").addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    if (!currentUser) return;
+    if (!currentUser || !currentRole) return;
 
-    const room = normalizeRoom($("managedRoomSelect").value);
-    const name = $("customRoomName").value.trim();
-    const description = $("roomDescription")?.value.trim() || "";
-
-    if (!ROOM_NUMBERS.includes(room)) {
-        showMessage($("roomMessage"), "Select a valid room.");
-        return;
-    }
+    const room = isSubAdmin()
+        ? managedRoom
+        : normalizeRoom($("managedRoomSelect").value);
 
     if (!canManageRoom(room)) {
-        showMessage(
-            $("roomMessage"),
-            "You cannot change another room's details."
-        );
+        showMessage("roomMessage", "You cannot manage this room.");
         return;
     }
 
+    const name = $("customRoomName").value.trim();
+    const description = $("roomDescription").value.trim();
+
     if (!name) {
-        showMessage($("roomMessage"), "Enter a room name.");
+        showMessage("roomMessage", "Please enter a room name.");
         return;
     }
 
     try {
-        const roomRef = doc(db, "rooms", room);
-        const roomSnap = await getDoc(roomRef);
-
-        if (!roomSnap.exists()) {
-            showMessage(
-                $("roomMessage"),
-                "Room record is missing. Contact Main Admin."
-            );
-            return;
-        }
-
-        await updateDoc(roomRef, {
+        await updateDoc(doc(db, "rooms", room), {
             name,
             description,
             updatedAt: serverTimestamp()
         });
 
-        roomNames[room] = name;
-        roomDescriptions[room] = description;
-
         showMessage(
-            $("roomMessage"),
+            "roomMessage",
             "Room details updated successfully.",
             true
         );
 
-        renderRooms();
+        await loadRooms();
 
     } catch (error) {
         console.error(error);
 
         showMessage(
-            $("roomMessage"),
-            "Could not update room: " + error.message
+            "roomMessage",
+            getFriendlyError(error)
         );
     }
 });
 
-$("managedRoomSelect")?.addEventListener("change", () => {
-    const room = normalizeRoom($("managedRoomSelect").value);
+// =====================================
+// ADD STUDENT
+// =====================================
 
-    $("customRoomName").value = room
-        ? roomNames[room] || `Room ${room}`
-        : "";
+$("studentForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
 
-    if ($("roomDescription")) {
-        $("roomDescription").value =
-            roomDescriptions[room] || "";
+    if (!currentUser || !currentRole) return;
+
+    const name = $("studentName").value.trim();
+    const studentId = $("studentId").value.trim();
+    const department = $("studentDepartment").value.trim();
+
+    const room = isSubAdmin()
+        ? managedRoom
+        : normalizeRoom($("studentRoom").value);
+
+    const phone = $("studentPhone").value.trim();
+    const whatsapp = $("studentWhatsapp").value.trim();
+    const facebook = $("studentFacebook").value.trim();
+
+    if (!canManageRoom(room)) {
+        showMessage("studentFormMessage", "You cannot manage this room.");
+        return;
     }
-});
 
-// ======================================
-// SEARCH
-// ======================================
-
-searchInput?.addEventListener("input", () => {
-    renderPublicStudents(searchInput.value);
-});
-
-// ======================================
-// AUTH STATE LISTENER
-// ======================================
-
-onAuthStateChanged(auth, async (user) => {
-    if (registrationInProgress && user) return;
-
-    currentUser = user;
-    currentRole = null;
-    managedRoom = null;
-
-    if (!user) {
-        setHidden(loginArea, false);
-        setHidden(adminArea, true);
-        setHidden(studentAuthArea, false);
-        setHidden(studentArea, true);
-
-        await loadRooms();
-        await loadStudents();
-
+    if (!name || !studentId || !department) {
+        showMessage(
+            "studentFormMessage",
+            "Please fill in all required fields."
+        );
         return;
     }
 
     try {
-        const hasManagementRole = await checkUserRole(user);
+        const roomStudents = students.filter(
+            (student) => normalizeRoom(student.room) === room
+        );
 
-        if (hasManagementRole) {
-            await showManagementPanel(user);
+        if (roomStudents.length >= MAX_STUDENTS_PER_ROOM) {
+            showMessage(
+                "studentFormMessage",
+                `Room ${room} is full. Maximum four students are allowed.`
+            );
             return;
         }
 
-        await showStudentProfile(user);
+        // Select an unused fixed slot.
+        let availableSlot = null;
 
-    } catch (error) {
-        console.error("Account verification error:", error);
+        for (let slot = 1; slot <= MAX_STUDENTS_PER_ROOM; slot++) {
+            const slotId = `${room}_${slot}`;
+
+            const alreadyUsed = students.some(
+                (student) => student.id === slotId
+            );
+
+            if (!alreadyUsed) {
+                availableSlot = slot;
+                break;
+            }
+        }
+
+        if (availableSlot === null) {
+            showMessage(
+                "studentFormMessage",
+                "No available student slot in this room."
+            );
+            return;
+        }
+
+        const studentDocumentId = `${room}_${availableSlot}`;
+
+        await setDoc(doc(db, "students", studentDocumentId), {
+            name,
+            studentId,
+            department,
+            room,
+            slot: availableSlot,
+            phone,
+            whatsapp,
+            facebook,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+        });
 
         showMessage(
-            studentAuthMessage,
-            "Could not verify account permissions: " + error.message
+            "studentFormMessage",
+            "Student added successfully.",
+            true
         );
 
-        await signOut(auth);
+        $("studentForm").reset();
+
+        if (isSubAdmin()) {
+            $("studentRoom").value = managedRoom;
+        }
+
+        await loadStudents();
+
+    } catch (error) {
+        console.error(error);
+
+        showMessage(
+            "studentFormMessage",
+            getFriendlyError(error)
+        );
     }
 });
 
-// ======================================
-// INITIAL LOAD
-// ======================================
+// =====================================
+// MANAGE STUDENTS
+// =====================================
 
-async function initializeApp() {
-    if ($("totalRooms")) {
-        $("totalRooms").textContent = ROOM_NUMBERS.length;
+function renderManagerStudents() {
+    const container = $("managerStudentList");
+
+    if (!container) return;
+
+    const manageableStudents = students.filter((student) => {
+        return canManageRoom(student.room);
+    });
+
+    if (!manageableStudents.length) {
+        container.innerHTML = `
+            <p class="account-note">
+                No students found in your permitted room.
+            </p>
+        `;
+        return;
     }
 
-    renderRooms();
+    container.innerHTML = manageableStudents.map((student) => `
+        <div class="student-card">
 
-    await loadRooms();
-    await loadStudents();
+            <h4>${escapeHTML(student.name || "Unknown")}</h4>
+
+            <p>
+                <strong>ID:</strong>
+                ${escapeHTML(student.studentId || "N/A")}
+            </p>
+
+            <p>
+                <strong>Department:</strong>
+                ${escapeHTML(student.department || "N/A")}
+            </p>
+
+            <p>
+                <strong>Room:</strong>
+                ${escapeHTML(student.room || "N/A")}
+            </p>
+
+            <div class="student-actions">
+
+                <button
+                    type="button"
+                    class="secondary-btn"
+                    data-edit="${escapeHTML(student.id)}">
+                    <i class="fa-solid fa-pen"></i>
+                    Edit
+                </button>
+
+                <button
+                    type="button"
+                    class="danger-btn"
+                    data-delete="${escapeHTML(student.id)}">
+                    <i class="fa-solid fa-trash"></i>
+                    Delete
+                </button>
+
+            </div>
+
+        </div>
+    `).join("");
 }
 
-initializeApp();
+// =====================================
+// EDIT STUDENT
+// =====================================
+
+$("managerStudentList").addEventListener("click", async (event) => {
+    const editButton = event.target.closest("[data-edit]");
+    const deleteButton = event.target.closest("[data-delete]");
+
+    if (editButton) {
+        await editStudent(editButton.dataset.edit);
+    }
+
+    if (deleteButton) {
+        await removeStudent(deleteButton.dataset.delete);
+    }
+});
+
+async function editStudent(studentDocumentId) {
+    const student = students.find(
+        (item) => item.id === studentDocumentId
+    );
+
+    if (!student || !canManageRoom(student.room)) {
+        alert("You cannot edit this student.");
+        return;
+    }
+
+    const name = prompt("Student Name:", student.name || "");
+    if (name === null) return;
+
+    const studentId = prompt("Student ID:", student.studentId || "");
+    if (studentId === null) return;
+
+    const department = prompt(
+        "Department:",
+        student.department || ""
+    );
+    if (department === null) return;
+
+    const phone = prompt("Phone Number:", student.phone || "");
+    if (phone === null) return;
+
+    const whatsapp = prompt(
+        "WhatsApp Number:",
+        student.whatsapp || ""
+    );
+    if (whatsapp === null) return;
+
+    const facebook = prompt(
+        "Facebook Link:",
+        student.facebook || ""
+    );
+    if (facebook === null) return;
+
+    if (!name.trim() || !studentId.trim() || !department.trim()) {
+        alert("Name, Student ID and Department are required.");
+        return;
+    }
+
+    try {
+        await updateDoc(
+            doc(db, "students", studentDocumentId),
+            {
+                name: name.trim(),
+                studentId: studentId.trim(),
+                department: department.trim(),
+                phone: phone.trim(),
+                whatsapp: whatsapp.trim(),
+                facebook: facebook.trim(),
+                updatedAt: serverTimestamp()
+            }
+        );
+
+        alert("Student information updated successfully.");
+
+        await loadStudents();
+
+    } catch (error) {
+        console.error(error);
+        alert(getFriendlyError(error));
+    }
+}
+
+// =====================================
+// DELETE STUDENT
+// =====================================
+
+async function removeStudent(studentDocumentId) {
+    const student = students.find(
+        (item) => item.id === studentDocumentId
+    );
+
+    if (!student || !canManageRoom(student.room)) {
+        alert("You cannot delete this student.");
+        return;
+    }
+
+    const confirmDelete = confirm(
+        `Are you sure you want to delete ${student.name}?`
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+        await deleteDoc(doc(db, "students", studentDocumentId));
+
+        alert("Student deleted successfully.");
+
+        await loadStudents();
+
+    } catch (error) {
+        console.error(error);
+        alert(getFriendlyError(error));
+    }
+}
+
+// =====================================
+// SEARCH
+// =====================================
+
+$("searchInput").addEventListener("input", () => {
+    $("studentHeading").textContent = "Student Directory";
+    renderPublicStudents();
+});
+
+console.log("7th Floor Student Directory initialized.");
