@@ -2,227 +2,697 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>7th Floor | Student Directory</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>7th Floor | Student Directory</title>
 
-    <style>
-        :root {
-            --bg: #f4f6fb;
-            --card: #ffffff;
-            --text: #172033;
-            --muted: #687386;
-            --accent: #536dfe;
-            --border: #e5e9f2;
-        }
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-        body.dark {
-            --bg: #101522;
-            --card: #1c2535;
-            --text: #f5f7ff;
-            --muted: #aab4c5;
-            --accent: #8294ff;
-            --border: #303b50;
-        }
+<style>
+:root {
+    --bg:#071326;
+    --panel:#0d1d35;
+    --card:#102542;
+    --text:#f4f7ff;
+    --muted:#9bacc6;
+    --border:#24436b;
+    --blue:#1677ff;
+    --gold:#ffc928;
+}
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+body.light {
+    --bg:#edf2fa;
+    --panel:#ffffff;
+    --card:#ffffff;
+    --text:#14233b;
+    --muted:#687994;
+    --border:#d9e2f0;
+    --blue:#245fe8;
+    --gold:#d69b00;
+}
 
-        body {
-            font-family: Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            transition: 0.3s;
-        }
+* {
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
 
-        header {
-            padding: 22px 7%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid var(--border);
-        }
+body {
+    font-family:'Inter',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    transition:.3s;
+}
 
-        .logo {
-            font-size: 22px;
-            font-weight: bold;
-        }
+button,input {
+    font-family:inherit;
+}
 
-        button {
-            cursor: pointer;
-            border: none;
-            border-radius: 9px;
-            padding: 11px 17px;
-            background: var(--accent);
-            color: white;
-        }
+.layout {
+    display:flex;
+    min-height:100vh;
+}
 
-        .hero {
-            text-align: center;
-            padding: 65px 20px 35px;
-        }
+/* SIDEBAR */
 
-        .hero h1 {
-            font-size: 38px;
-            margin-bottom: 15px;
-        }
+.sidebar {
+    width:245px;
+    background:var(--panel);
+    border-right:1px solid var(--border);
+    padding:30px 18px;
+    position:fixed;
+    height:100vh;
+    z-index:10;
+}
 
-        .hero p {
-            color: var(--muted);
-            margin-bottom: 25px;
-        }
+.brand {
+    text-align:center;
+    padding:10px 0 30px;
+    border-bottom:1px solid var(--border);
+}
 
-        .search {
-            width: min(550px, 90%);
-            padding: 15px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--card);
-            color: var(--text);
-            font-size: 16px;
-        }
+.brand-icon {
+    font-size:45px;
+    color:var(--gold);
+    margin-bottom:12px;
+}
 
-        .container {
-            width: 86%;
-            margin: 30px auto;
-        }
+.brand h2 {
+    font-size:24px;
+    font-weight:800;
+}
 
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 18px;
-            margin-bottom: 40px;
-        }
+.brand span {
+    color:var(--gold);
+}
 
-        .stat, .room {
-            background: var(--card);
-            padding: 25px;
-            border-radius: 14px;
-            border: 1px solid var(--border);
-        }
+.menu {
+    margin-top:30px;
+}
 
-        .stat h2 {
-            color: var(--accent);
-            font-size: 28px;
-        }
+.menu a {
+    display:flex;
+    gap:15px;
+    align-items:center;
+    padding:15px;
+    margin-bottom:9px;
+    color:var(--muted);
+    text-decoration:none;
+    border-radius:10px;
+    transition:.25s;
+}
 
-        .stat p, .room p {
-            color: var(--muted);
-            margin-top: 8px;
-        }
+.menu a:hover,
+.menu a.active {
+    background:linear-gradient(100deg,#0753d8,#1677ff);
+    color:white;
+    box-shadow:0 5px 20px #1268ff35;
+}
 
-        .rooms {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 18px;
-        }
+.menu i {
+    width:22px;
+    text-align:center;
+}
 
-        .room {
-            text-align: center;
-            transition: 0.2s;
-        }
+.sidebar-bottom {
+    position:absolute;
+    bottom:35px;
+    left:20px;
+    right:20px;
+    text-align:center;
+    color:var(--muted);
+    line-height:1.8;
+    border-top:1px solid var(--border);
+    padding-top:25px;
+}
 
-        .room:hover {
-            transform: translateY(-5px);
-            border-color: var(--accent);
-        }
+/* MAIN */
 
-        .room h3 {
-            margin-bottom: 8px;
-        }
+.main {
+    margin-left:245px;
+    width:calc(100% - 245px);
+}
 
-        footer {
-            text-align: center;
-            padding: 35px;
-            color: var(--muted);
-        }
+.topbar {
+    height:72px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:0 35px;
+    border-bottom:1px solid var(--border);
+    background:var(--panel);
+}
 
-        @media(max-width: 750px) {
-            .rooms {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .stats {
-                grid-template-columns: 1fr;
-            }
-            .hero h1 {
-                font-size: 29px;
-            }
-        }
-    </style>
+.topbar p {
+    color:var(--muted);
+    font-size:14px;
+}
+
+.theme-btn {
+    border:1px solid var(--border);
+    padding:11px 16px;
+    border-radius:30px;
+    background:var(--card);
+    color:var(--text);
+    cursor:pointer;
+}
+
+/* HERO */
+
+.hero {
+    margin:25px 30px;
+    padding:55px 25px;
+    border:1px solid #2456a0;
+    border-radius:18px;
+    text-align:center;
+    background:
+    radial-gradient(ellipse at 50% 0%,#1769db55,transparent 65%),
+    linear-gradient(135deg,#0b2347,#071326);
+    position:relative;
+    overflow:hidden;
+}
+
+body.light .hero {
+    background:linear-gradient(120deg,#dceaff,#f8fbff);
+}
+
+.hero:after {
+    content:"";
+    position:absolute;
+    width:250px;
+    height:250px;
+    border:1px solid #ffffff12;
+    border-radius:50%;
+    right:-70px;
+    top:-130px;
+}
+
+.hero h1 {
+    font-size:clamp(28px,4vw,43px);
+    font-weight:800;
+    margin-bottom:15px;
+}
+
+.hero h1 span {
+    color:var(--gold);
+}
+
+.hero p {
+    color:var(--muted);
+    margin-bottom:27px;
+}
+
+.search-box {
+    max-width:650px;
+    margin:auto;
+    display:flex;
+    background:white;
+    padding:6px;
+    border-radius:12px;
+    box-shadow:0 5px 25px #1677ff45;
+}
+
+.search-box i {
+    color:#52627b;
+    padding:15px;
+}
+
+.search-box input {
+    flex:1;
+    min-width:0;
+    border:none;
+    outline:none;
+    font-size:15px;
+    color:#17243a;
+}
+
+.search-box button {
+    border:none;
+    background:#1267ee;
+    color:white;
+    padding:13px 24px;
+    border-radius:9px;
+    cursor:pointer;
+}
+
+/* CONTENT */
+
+.content {
+    padding:5px 30px 35px;
+}
+
+.stats {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
+    margin-bottom:35px;
+}
+
+.stat-card {
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:23px;
+    display:flex;
+    align-items:center;
+    gap:20px;
+    transition:.25s;
+}
+
+.stat-card:hover {
+    transform:translateY(-4px);
+    border-color:var(--blue);
+}
+
+.stat-icon {
+    width:55px;
+    height:55px;
+    display:grid;
+    place-items:center;
+    font-size:24px;
+    border-radius:13px;
+    background:#1677ff20;
+    color:#4296ff;
+}
+
+.stat-card h2 {
+    font-size:27px;
+}
+
+.stat-card p {
+    color:var(--muted);
+    font-size:13px;
+    margin-top:5px;
+}
+
+/* ROOM SECTION */
+
+.section-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+    gap:10px;
+}
+
+.section-heading h2 {
+    font-size:23px;
+    border-left:5px solid var(--gold);
+    padding-left:13px;
+}
+
+.section-heading p {
+    color:var(--muted);
+    font-size:12px;
+}
+
+.dashboard-grid {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 245px;
+    gap:22px;
+}
+
+.rooms {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:13px;
+}
+
+.room {
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:17px 12px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    cursor:pointer;
+    transition:.25s;
+}
+
+.room:hover {
+    transform:translateY(-4px);
+    border-color:var(--blue);
+    box-shadow:0 8px 22px #1268ff20;
+}
+
+.room-icon {
+    font-size:23px;
+    color:#54a4ff;
+}
+
+.room-info h3 {
+    font-size:14px;
+}
+
+.room-info p {
+    color:var(--muted);
+    font-size:11px;
+    margin-top:5px;
+}
+
+.room-arrow {
+    margin-left:auto;
+    color:var(--muted);
+}
+
+/* FLOOR PANEL */
+
+.floor-panel {
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px;
+    height:fit-content;
+}
+
+.floor-panel h3 {
+    font-size:16px;
+    border-left:4px solid var(--gold);
+    padding-left:10px;
+    margin-bottom:22px;
+}
+
+.floor-symbol {
+    font-size:42px;
+    color:#4296ff;
+    text-align:center;
+    margin:15px;
+}
+
+.floor-panel h4 {
+    text-align:center;
+    font-size:19px;
+    margin-bottom:10px;
+}
+
+.floor-panel p {
+    color:var(--muted);
+    text-align:center;
+    font-size:13px;
+    line-height:2;
+}
+
+.floor-divider {
+    border:0;
+    border-top:1px solid var(--border);
+    margin:22px 0;
+}
+
+.floor-details {
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.9;
+}
+
+footer {
+    text-align:center;
+    padding:25px;
+    color:var(--muted);
+    border-top:1px solid var(--border);
+    font-size:12px;
+    margin-top:30px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:1100px) {
+    .rooms {
+        grid-template-columns:repeat(2,1fr);
+    }
+    .dashboard-grid {
+        grid-template-columns:1fr;
+    }
+}
+
+@media(max-width:750px) {
+    .sidebar {
+        width:65px;
+        padding:20px 8px;
+    }
+    .brand h2,
+    .brand span,
+    .menu a span,
+    .sidebar-bottom {
+        display:none;
+    }
+    .brand-icon {
+        font-size:27px;
+    }
+    .menu a {
+        justify-content:center;
+        padding:15px 5px;
+    }
+    .main {
+        margin-left:65px;
+        width:calc(100% - 65px);
+    }
+    .topbar {
+        padding:0 12px;
+    }
+    .topbar p {
+        font-size:11px;
+    }
+    .hero {
+        margin:15px 12px;
+        padding:40px 12px;
+    }
+    .content {
+        padding:5px 12px;
+    }
+    .stats {
+        grid-template-columns:1fr;
+    }
+    .rooms {
+        grid-template-columns:1fr;
+    }
+    .section-heading p {
+        display:none;
+    }
+}
+</style>
 </head>
 
 <body>
 
-<header>
-    <div class="logo">7th Floor Directory</div>
-    <button onclick="toggleTheme()">☀ / ☾ Theme</button>
-</header>
+<div class="layout">
 
-<section class="hero">
-    <h1>Welcome to 7th Floor</h1>
-    <p>Student & Room Information Management System</p>
+<aside class="sidebar">
 
-    <input
-        class="search"
-        type="text"
-        placeholder="Search by Student Name or ID..."
-        id="search"
-    >
-</section>
-
-<main class="container">
-
-    <div class="stats">
-        <div class="stat">
-            <h2>16</h2>
-            <p>Total Rooms</p>
+    <div class="brand">
+        <div class="brand-icon">
+            <i class="fa-solid fa-building"></i>
         </div>
-
-        <div class="stat">
-            <h2>64</h2>
-            <p>Student Capacity</p>
-        </div>
-
-        <div class="stat">
-            <h2>7th</h2>
-            <p>Floor</p>
-        </div>
+        <h2>7th Floor</h2>
+        <span>STUDENT DIRECTORY</span>
     </div>
 
-    <h2 style="margin-bottom:20px;">Room Directory</h2>
+    <nav class="menu">
+        <a href="#home" class="active">
+            <i class="fa-solid fa-house"></i><span>Home</span>
+        </a>
 
-    <div class="rooms" id="rooms"></div>
+        <a href="#rooms-section">
+            <i class="fa-solid fa-border-all"></i><span>Room Directory</span>
+        </a>
+
+        <a href="#search">
+            <i class="fa-solid fa-magnifying-glass"></i><span>Search Student</span>
+        </a>
+
+        <a href="#floor">
+            <i class="fa-solid fa-layer-group"></i><span>Floor Information</span>
+        </a>
+
+        <a href="#about">
+            <i class="fa-solid fa-circle-info"></i><span>About</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        Together<br>
+        We Are Stronger
+        <p style="color:var(--gold);">━━━━</p>
+    </div>
+
+</aside>
+
+<main class="main">
+
+    <header class="topbar">
+        <p>Student Room & Information Management System</p>
+        <button class="theme-btn" onclick="toggleTheme()">
+            <i class="fa-solid fa-circle-half-stroke"></i>
+            <span id="themeText">Light Mode</span>
+        </button>
+    </header>
+
+    <section class="hero" id="home">
+        <h1>Welcome to <span>7th Floor</span></h1>
+        <p>Find Your Room, Check Details, Stay Connected!</p>
+
+        <div class="search-box" id="search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input id="searchInput" type="text"
+            placeholder="Search by Student Name or ID...">
+            <button onclick="searchStudent()">Search</button>
+        </div>
+    </section>
+
+    <section class="content">
+
+        <div class="stats">
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-door-open"></i>
+                </div>
+                <div>
+                    <h2>16</h2>
+                    <p>Total Rooms</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div>
+                    <h2>64</h2>
+                    <p>Student Capacity</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div>
+                    <h2>7th</h2>
+                    <p>Floor</p>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="section-heading" id="rooms-section">
+            <h2>Room Directory</h2>
+            <p>Click on any room to view details</p>
+        </div>
+
+        <div class="dashboard-grid">
+
+            <div class="rooms" id="rooms"></div>
+
+            <aside class="floor-panel" id="floor">
+
+                <h3>Floor Information</h3>
+
+                <div class="floor-symbol">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+
+                <h4>7th Floor</h4>
+
+                <p>
+                    Total Rooms: 16<br>
+                    Capacity: 64 Students
+                </p>
+
+                <hr class="floor-divider">
+
+                <h3>Floor Details</h3>
+
+                <div class="floor-details">
+                    <p style="text-align:left;">
+                        <i class="fa-solid fa-building"></i>
+                        Floor: 7th Floor
+                    </p>
+                    <p style="text-align:left;">
+                        <i class="fa-solid fa-door-open"></i>
+                        Rooms: 16
+                    </p>
+                    <p style="text-align:left;">
+                        <i class="fa-solid fa-user-group"></i>
+                        Students: 64 Capacity
+                    </p>
+                </div>
+
+            </aside>
+
+        </div>
+
+        <footer id="about">
+            © 2026 | 7th Floor Student Directory
+            <br><br>
+            Designed for Student Information Management
+        </footer>
+
+    </section>
 
 </main>
-
-<footer>
-    © 2026 7th Floor Student Directory
-</footer>
+</div>
 
 <script>
-    function toggleTheme() {
-        document.body.classList.toggle("dark");
-    }
 
-    const rooms = document.getElementById("rooms");
+// CREATE 16 ROOMS
 
-    for (let i = 1; i <= 16; i++) {
-        rooms.innerHTML += `
-            <div class="room">
-                <h3>Room ${i}</h3>
-                <p>4 Student Capacity</p>
-                <br>
-                <button onclick="alert('Room ${i} details will be added soon!')">
-                    View Room
-                </button>
+const rooms = document.getElementById("rooms");
+
+for(let i=1; i<=16; i++) {
+
+    rooms.innerHTML += `
+        <div class="room" onclick="openRoom(${i})">
+            <div class="room-icon">
+                <i class="fa-solid fa-bed"></i>
             </div>
-        `;
+
+            <div class="room-info">
+                <h3>Room ${i}</h3>
+                <p>4 Students</p>
+            </div>
+
+            <div class="room-arrow">
+                <i class="fa-solid fa-arrow-right"></i>
+            </div>
+        </div>
+    `;
+}
+
+// DARK AND LIGHT MODE
+
+function toggleTheme() {
+
+    document.body.classList.toggle("light");
+
+    const isLight = document.body.classList.contains("light");
+
+    document.getElementById("themeText").innerText =
+        isLight ? "Dark Mode" : "Light Mode";
+}
+
+// ROOM CLICK
+
+function openRoom(number) {
+    alert("Room " + number +
+    " selected. Student details will be connected with Firebase in the next step.");
+}
+
+// SEARCH PLACEHOLDER
+
+function searchStudent() {
+    const value = document.getElementById("searchInput").value.trim();
+
+    if(value === "") {
+        alert("Please enter a Student Name or ID.");
+    } else {
+        alert("Student search will be connected with Firebase in the next step.");
     }
+}
+
 </script>
 
 </body>
 </html>
-
