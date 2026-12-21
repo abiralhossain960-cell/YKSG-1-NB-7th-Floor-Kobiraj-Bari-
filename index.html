@@ -249,6 +249,17 @@ body.light .hero {background:linear-gradient(120deg,#dceaff,#f8fbff)}
 .student-card p {font-size:13px;color:var(--muted);line-height:1.9}
 .empty {color:var(--muted);padding:15px;font-size:14px}
 .hidden {display:none!important}
+.auth-switch {
+    display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;
+}
+.auth-switch button {
+    padding:10px 16px;border-radius:8px;
+    border:1px solid var(--border);
+    background:var(--bg);color:var(--text);
+}
+.auth-switch button.active {
+    background:var(--blue);color:white;border-color:var(--blue);
+}
 footer {
     text-align:center;padding:25px;color:var(--muted);
     border-top:1px solid var(--border);
@@ -291,6 +302,7 @@ footer {
         <a href="#search"><i class="fa-solid fa-magnifying-glass"></i><span>Search Student</span></a>
         <a href="#floor"><i class="fa-solid fa-layer-group"></i><span>Floor Information</span></a>
         <a href="#admin"><i class="fa-solid fa-user-shield"></i><span>Admin Panel</span></a>
+        <a href="#student-account"><i class="fa-solid fa-user"></i><span>Student Account</span></a>
     </nav>
 
     <div class="sidebar-bottom">
@@ -362,17 +374,19 @@ footer {
     </aside>
 </div>
 
+<!-- ADMIN PANEL -->
 <section class="panel" id="admin">
-    <h3><i class="fa-solid fa-user-shield"></i> Admin Access</h3>
+    <h3><i class="fa-solid fa-user-shield"></i> Admin Panel</h3>
 
     <div id="loginArea">
         <p style="color:var(--muted);font-size:13px;margin-bottom:16px">
             Login with your authorized administrator account.
         </p>
+
         <form id="loginForm">
             <div class="form-grid">
                 <div class="field">
-                    <label>Email Address</label>
+                    <label>Admin Email</label>
                     <input type="email" id="adminEmail" required placeholder="Admin email">
                 </div>
                 <div class="field">
@@ -392,6 +406,7 @@ footer {
         </p>
 
         <h3>Add Student Information</h3>
+
         <form id="studentForm">
             <div class="form-grid">
                 <div class="field">
@@ -416,9 +431,115 @@ footer {
                 <button class="secondary-btn" type="button" id="logoutButton">Logout</button>
             </div>
         </form>
+
+        <p id="adminStatus" class="status"></p>
     </div>
 
     <p id="loginMessage" class="status"></p>
+</section>
+
+<!-- STUDENT ACCOUNT -->
+<section class="panel" id="student-account">
+    <h3><i class="fa-solid fa-user-graduate"></i> Student Account</h3>
+
+    <div id="studentAuthArea">
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">
+            Create your account or login to access your student information.
+        </p>
+
+        <div class="auth-switch">
+            <button type="button" id="showStudentLogin" class="active">
+                Student Login
+            </button>
+            <button type="button" id="showStudentRegister">
+                Create Account
+            </button>
+        </div>
+
+        <!-- STUDENT LOGIN FORM -->
+        <form id="studentLoginForm">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Email Address</label>
+                    <input type="email" id="studentLoginEmail" required placeholder="Your email">
+                </div>
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" id="studentLoginPassword" required placeholder="Your password">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="primary-btn">Login as Student</button>
+            </div>
+        </form>
+
+        <!-- STUDENT REGISTRATION FORM -->
+        <form id="studentRegisterForm" class="hidden">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Full Name</label>
+                    <input type="text" id="registerName" required placeholder="Your full name">
+                </div>
+                <div class="field">
+                    <label>Student ID</label>
+                    <input type="text" id="registerStudentId" required placeholder="Your student ID">
+                </div>
+                <div class="field">
+                    <label>Email Address</label>
+                    <input type="email" id="registerEmail" required placeholder="Your email">
+                </div>
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" id="registerPassword" minlength="6" required placeholder="Minimum 6 characters">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="primary-btn">Create Student Account</button>
+            </div>
+        </form>
+
+        <p id="studentAuthMessage" class="status"></p>
+    </div>
+
+    <!-- STUDENT DASHBOARD -->
+    <div id="studentArea" class="hidden">
+        <p style="color:#35c98b;margin-bottom:18px">
+            <i class="fa-solid fa-circle-check"></i>
+            Student account logged in.
+        </p>
+
+        <p id="studentApprovalStatus" class="status"></p>
+
+        <form id="studentProfileForm">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Full Name</label>
+                    <input type="text" id="profileName" required>
+                </div>
+                <div class="field">
+                    <label>Student ID</label>
+                    <input type="text" id="profileStudentId" readonly>
+                </div>
+                <div class="field">
+                    <label>Room Number</label>
+                    <input type="number" id="profileRoom" min="1" max="16">
+                </div>
+                <div class="field">
+                    <label>Phone Number</label>
+                    <input type="tel" id="profilePhone">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-btn" id="saveProfileButton">
+                    Update My Information
+                </button>
+                <button type="button" class="secondary-btn" id="studentLogoutButton">
+                    Logout
+                </button>
+            </div>
+        </form>
+    </div>
 </section>
 
 <div class="section-heading">
