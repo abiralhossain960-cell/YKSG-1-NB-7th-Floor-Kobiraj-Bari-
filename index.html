@@ -131,61 +131,31 @@ header {
 }
 
 .hero {
-    min-height: 580px;
-    padding: 85px 0 75px;
+    min-height: auto;
+    padding: 55px 0 35px;
     text-align: center;
 
-    background:
-        linear-gradient(
-            rgba(5, 17, 37, 0.68),
-            rgba(5, 17, 37, 0.82)
-        ),
-        url('./kobiraj-bari-background.png');
-
+    background-image: url('./kobiraj-bari-background.png');
     background-position: center;
     background-size: cover;
     background-repeat: no-repeat;
 }
 
 .hero-tag {
-    display:inline-block;
-    padding:8px 15px;
-    border:1px solid rgba(232,185,91,.3);
-    border-radius:30px;
-    color:var(--gold);
-    font-size:12px;
-    font-weight:700;
-    margin-bottom:22px;
+    margin-bottom: 16px;
 }
 
 .hero h1 {
-    font-size:clamp(32px,5vw,54px);
-    font-weight:800;
-    line-height:1.15;
-    margin-bottom:17px;
+    margin-bottom: 12px;
 }
 
-.hero h1 span { color:var(--gold); }
-
 .hero p {
-    max-width:620px;
-    margin:auto;
-    color:var(--muted);
-    line-height:1.8;
-    font-size:14px;
+    line-height: 1.7;
 }
 
 .search-box {
-    display:flex;
-    max-width:570px;
-    margin:30px auto 0;
-    padding:7px;
-    background:var(--panel);
-    border:1px solid var(--border);
-    border-radius:15px;
-    box-shadow:var(--shadow);
+    margin: 22px auto 0;
 }
-
 .search-box input {
     flex:1;
     min-width:0;
