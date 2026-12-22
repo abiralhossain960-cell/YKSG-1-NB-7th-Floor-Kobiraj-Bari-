@@ -131,9 +131,20 @@ header {
 }
 
 .hero {
-    padding:75px 0 55px;
-    text-align:center;
-    background:radial-gradient(circle at 50% 0%,rgba(57,120,215,.19),transparent 55%);
+    min-height: 580px;
+    padding: 85px 0 75px;
+    text-align: center;
+
+    background:
+        linear-gradient(
+            rgba(5, 17, 37, 0.68),
+            rgba(5, 17, 37, 0.82)
+        ),
+        url('./kobiraj-bari-background.png');
+
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
 }
 
 .hero-tag {
@@ -186,12 +197,18 @@ header {
 }
 
 .search-box button {
-    border:0;
-    border-radius:10px;
-    padding:0 20px;
-    color:white;
-    background:var(--blue);
-    font-weight:700;
+    border: 0;
+    border-radius: 10px;
+    padding: 14px 23px;
+    color: #101827;
+    background: linear-gradient(135deg,#ffd36b,#e8a928);
+    font-weight: 800;
+    transition: .3s;
+}
+
+.search-box button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(232,185,91,.35);
 }
 
 .stats {
@@ -202,12 +219,19 @@ header {
 }
 
 .stat-card {
-    background:var(--panel);
-    border:1px solid var(--border);
-    padding:25px;
-    border-radius:17px;
-    box-shadow:var(--shadow);
-    text-align:center;
+    background: rgba(16,31,53,.82);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(232,185,91,.35);
+    padding: 28px;
+    border-radius: 20px;
+    box-shadow: 0 12px 35px rgba(0,0,0,.22);
+    text-align: center;
+    transition: .3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--gold);
 }
 
 .stat-card i {
