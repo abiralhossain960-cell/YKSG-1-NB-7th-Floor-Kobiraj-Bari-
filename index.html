@@ -552,6 +552,103 @@ footer strong { color:var(--gold); }
 @media(max-width:360px) {
     .rooms-grid { grid-template-columns:1fr; }
 }
+    
+/* ===== PREMIUM HERO DESIGN FIX ===== */
+
+/* Hero Heading */
+.hero h1 {
+    color: #ffffff;
+    font-size: clamp(32px, 5vw, 54px);
+    font-weight: 800;
+    margin-bottom: 17px;
+}
+
+.hero h1 span {
+    color: #f5bd55 !important;
+    text-shadow: 0 2px 15px rgba(245,189,85,.20);
+}
+
+/* Welcome Tag */
+.hero-tag {
+    color: #f5bd55;
+    border: 1px solid rgba(245,189,85,.55);
+    margin-bottom: 20px;
+}
+
+/* Search Box - Complete Visibility */
+.search-box {
+    display: flex !important;
+    align-items: center;
+    width: 92%;
+    max-width: 620px;
+    margin: 28px auto 0;
+    padding: 7px;
+
+    background: rgba(8, 20, 38, .95) !important;
+    border: 1px solid rgba(245,189,85,.65) !important;
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.30);
+    position: relative;
+    z-index: 2;
+}
+
+/* Search Input */
+.search-box input {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    padding: 14px 15px;
+
+    color: #ffffff !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none;
+    font-size: 14px;
+}
+
+.search-box input::placeholder {
+    color: #b8c5d8;
+    opacity: 1;
+}
+
+/* Gold Search Button */
+.search-box button {
+    flex-shrink: 0;
+    padding: 14px 22px;
+    border: none;
+    border-radius: 11px;
+
+    background: linear-gradient(135deg,#ffda78,#e8a92e) !important;
+    color: #101827 !important;
+
+    font-weight: 800;
+    cursor: pointer;
+    transition: .25s;
+}
+
+.search-box button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 18px rgba(245,189,85,.35);
+}
+
+/* Mobile Search */
+@media(max-width:500px) {
+    .search-box {
+        width: 100%;
+    }
+
+    .search-box input {
+        padding: 12px 8px;
+        font-size: 12px;
+    }
+
+    .search-box button {
+        padding: 12px 13px;
+        font-size: 12px;
+    }
+}
+
 </style>
 </head>
 
